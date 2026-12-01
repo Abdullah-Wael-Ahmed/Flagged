@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 import json
 from typing import Any
@@ -27,17 +27,19 @@ from app.auth import (
 from app.config import Settings
 from app.database import get_db
 from app.models import (
-    AssignedDepartment,
     Attachment,
     Comment,
     Post,
-    PostCategory,
-    PostPriority,
     PostStatus,
     User,
     Vote,
 )
 from app.routes._multipart import InMemoryUpload, parse_multipart_in_memory
+from app.routes._post_helpers import (
+    build_detail_response,
+    get_post_filter_params,
+    load_post_for_detail,
+)
 from app.schemas import (
     CommentCreate,
     CommentOut,
@@ -52,6 +54,7 @@ from app.schemas import (
     build_post_summary,
 )
 from app.services.image_service import process_image_bytes
+from app.services.report_service import TOP_POSTS_ORDER, PostFilters
 
 router = APIRouter(prefix="/api/posts", tags=["posts"])
 
@@ -108,16 +111,6 @@ _ACTION_VERBS: dict[_PostAction, tuple[str, str]] = {
 class _CreatePostInput:
     post: PostCreate
     photo: InMemoryUpload | None
-
-
-@dataclass(frozen=True)
-class _PostFilters:
-    q: str | None = None
-    category: PostCategory | None = None
-    status: PostStatus | None = None
-    priority: PostPriority | None = None
-    department: AssignedDepartment | None = None
-    include_archived: bool = False
 
 
 def _parse_bool_form_field(value: str) -> bool | str:
@@ -197,30 +190,12 @@ async def _parse_create_post_payload(
     return _CreatePostInput(post=_validate_post_create(body), photo=None)
 
 
-def _apply_post_filters(stmt: Select, filters: _PostFilters) -> Select:
-    if not filters.include_archived:
-        stmt = stmt.where(Post.is_archived.is_(False))
-    if filters.q and filters.q.strip():
-        stmt = stmt.where(
-            Post.search_tsv.op("@@")(func.plainto_tsquery("english", filters.q.strip()))
-        )
-    if filters.category is not None:
-        stmt = stmt.where(Post.category == filters.category)
-    if filters.status is not None:
-        stmt = stmt.where(Post.status == filters.status)
-    if filters.priority is not None:
-        stmt = stmt.where(Post.priority == filters.priority)
-    if filters.department is not None:
-        stmt = stmt.where(Post.assigned_department == filters.department.value)
-    return stmt
-
-
 def _apply_post_sort(stmt: Select, sort: PostSort) -> Select:
     if sort == PostSort.NEWEST:
         return stmt.order_by(Post.created_at.desc(), Post.id.desc())
     if sort == PostSort.DISCUSSED:
         return stmt.order_by(Post.comment_count.desc(), Post.created_at.desc(), Post.id.desc())
-    return stmt.order_by(Post.vote_count.desc(), Post.created_at.desc(), Post.id.desc())
+    return stmt.order_by(*TOP_POSTS_ORDER)
 
 
 def _ensure_visible_or_404(is_archived: bool, current_user: User | None) -> None:
@@ -228,28 +203,8 @@ def _ensure_visible_or_404(is_archived: bool, current_user: User | None) -> None
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
 
 
-def _load_post_for_detail(db: Session, post_id: int) -> Post | None:
-    stmt = (
-        select(Post)
-        .where(Post.id == post_id)
-        .options(
-            joinedload(Post.author),
-            joinedload(Post.duplicate_of),
-            joinedload(Post.attachment).load_only(
-                Attachment.id,
-                Attachment.filename,
-                Attachment.mime_type,
-                Attachment.size_bytes,
-                Attachment.width,
-                Attachment.height,
-            ),
-        )
-    )
-    return db.scalar(stmt)
-
-
 def _get_visible_post_or_404(db: Session, post_id: int, current_user: User | None) -> Post:
-    post = _load_post_for_detail(db, post_id)
+    post = load_post_for_detail(db, post_id)
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     _ensure_visible_or_404(post.is_archived, current_user)
@@ -261,38 +216,6 @@ def _ensure_post_visible_for_write(db: Session, post_id: int, current_user: User
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
     _ensure_visible_or_404(row.is_archived, current_user)
-
-
-def _build_detail_response(
-    db: Session,
-    post: Post,
-    current_user: User | None,
-) -> PostDetail:
-    comments = list(
-        db.scalars(
-            select(Comment)
-            .where(Comment.post_id == post.id)
-            .options(joinedload(Comment.author))
-            .order_by(Comment.created_at.asc(), Comment.id.asc())
-        ).all()
-    )
-    has_voted = False
-    if current_user is not None:
-        has_voted = (
-            db.scalar(
-                select(Vote.id).where(
-                    Vote.post_id == post.id,
-                    Vote.user_id == current_user.id,
-                )
-            )
-            is not None
-        )
-    return build_post_detail(
-        post,
-        current_user=current_user,
-        has_voted=has_voted,
-        comments=comments,
-    )
 
 
 def _enforce_edit_or_delete_permission(post: Post, current_user: User, action: _PostAction) -> None:
@@ -328,32 +251,23 @@ def _apply_vote_delta(db: Session, post_id: int, *, increment: bool) -> VoteResp
 
 @router.get("", response_model=PaginatedPostsResponse)
 def list_posts(
-    q: str | None = Query(default=None),
-    category: PostCategory | None = Query(default=None),
-    status_filter: PostStatus | None = Query(default=None, alias="status"),
-    priority: PostPriority | None = Query(default=None),
-    department: AssignedDepartment | None = Query(default=None),
+    raw_filters: PostFilters = Depends(get_post_filter_params),
     sort: PostSort = Query(default=PostSort.TOP),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    include_archived: bool = Query(default=False),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ) -> PaginatedPostsResponse:
     """List paginated campus issues with PostgreSQL full-text search, filters, and sorting."""
-    filters = _PostFilters(
-        q=q,
-        category=category,
-        status=status_filter,
-        priority=priority,
-        department=department,
-        include_archived=include_archived and is_official(current_user),
+    filters = replace(
+        raw_filters,
+        include_archived=raw_filters.include_archived and is_official(current_user),
     )
 
-    total = db.scalar(_apply_post_filters(select(func.count(Post.id)), filters)) or 0
+    total = db.scalar(filters.apply_to(select(func.count(Post.id)))) or 0
 
     posts_stmt = (
-        _apply_post_sort(_apply_post_filters(select(Post), filters), sort)
+        _apply_post_sort(filters.apply_to(select(Post)), sort)
         .options(
             joinedload(Post.author),
             joinedload(Post.attachment).load_only(Attachment.id),
@@ -440,7 +354,7 @@ def create_post(
         )
 
     db.commit()
-    loaded = _load_post_for_detail(db, post.id)
+    loaded = load_post_for_detail(db, post.id)
     assert loaded is not None
     return build_post_detail(loaded, current_user=current_user, has_voted=False, comments=[])
 
@@ -453,7 +367,7 @@ def get_post(
 ) -> PostDetail:
     """Retrieve full post detail, attachment metadata, duplicate parent, and comments."""
     post = _get_visible_post_or_404(db, post_id, current_user)
-    return _build_detail_response(db, post, current_user)
+    return build_detail_response(db, post, current_user)
 
 
 @router.patch("/{post_id}", response_model=PostDetail)
@@ -495,9 +409,9 @@ def update_post(
         post.updated_at = func.now()
         db.commit()
 
-    refreshed = _load_post_for_detail(db, post_id)
+    refreshed = load_post_for_detail(db, post_id)
     assert refreshed is not None
-    return _build_detail_response(db, refreshed, current_user)
+    return build_detail_response(db, refreshed, current_user)
 
 
 @router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)

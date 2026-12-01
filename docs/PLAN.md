@@ -225,11 +225,11 @@ Implement all University Official workflows behind strict `require_official` RBA
 - `tests/test_phase3_official.py`
 
 ### Implementation Checklist
-- [ ] Extract shared post-filtering query builder so feed, CSV export, and PDF export never drift.
-- [ ] Implement `PATCH /api/official/posts/{id}/triage` with cycle detection and duplicate auto-close rule.
-- [ ] Implement `GET /api/official/summary` using efficient SQL `GROUP BY` aggregations (not loading all rows into Python).
-- [ ] Implement `app/services/report_service.py` (uncapped CSV streaming + ReportLab in-memory PDF with 100-row default / 500-row max table cap).
-- [ ] Verify anonymity masking inside both CSV and PDF outputs.
+- [x] Extract shared post-filtering query builder so feed, CSV export, and PDF export never drift.
+- [x] Implement `PATCH /api/official/posts/{id}/triage` with cycle detection and duplicate auto-close rule.
+- [x] Implement `GET /api/official/summary` using efficient SQL `GROUP BY` aggregations (not loading all rows into Python).
+- [x] Implement `app/services/report_service.py` (uncapped CSV streaming + ReportLab in-memory PDF with 100-row default / 500-row max table cap).
+- [x] Verify anonymity masking inside both CSV and PDF outputs.
 
 ### Verification & Tests (`tests/test_phase3_official.py`)
 | Test Case | What It Verifies |

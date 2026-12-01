@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
@@ -17,10 +17,21 @@ from pydantic import (
     WithJsonSchema,
     field_validator,
     model_serializer,
+    model_validator,
 )
 
 from app.auth import MAX_BCRYPT_BYTES, is_official
-from app.models import Attachment, Comment, Post, PostCategory, PostPriority, PostStatus, User, UserRole
+from app.models import (
+    AssignedDepartment,
+    Attachment,
+    Comment,
+    Post,
+    PostCategory,
+    PostPriority,
+    PostStatus,
+    User,
+    UserRole,
+)
 
 ANONYMOUS_AUTHOR_NAME = "Anonymous Student"
 
@@ -256,6 +267,72 @@ class PaginatedPostsResponse(BaseModel):
     total: int
     next_offset: int | None
     has_more: bool
+
+
+class TriageRequest(BaseModel):
+    """Partial triage update payload for PATCH /api/official/posts/{id}/triage."""
+
+    status: PostStatus | None = None
+    priority: PostPriority | None = None
+    assigned_department: AssignedDepartment | None = None
+    duplicate_of_id: int | None = Field(default=None, ge=1)
+    official_note: str | None = None
+    is_archived: bool | None = None
+
+    @field_validator("official_note")
+    @classmethod
+    def validate_official_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) > 10000:
+            raise ValueError("Official note must be at most 10000 characters")
+        return cleaned or None
+
+    @model_validator(mode="after")
+    def reject_explicit_nulls(self) -> TriageRequest:
+        for field in ("status", "priority", "is_archived"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
+
+
+class TrendPoint(BaseModel):
+    """Single day bucket in the 7-day issue creation trend."""
+
+    date: date
+    count: int
+
+
+class TopIssueItem(BaseModel):
+    """Summary row for top unresolved highest-voted issues in official KPIs."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    category: PostCategory
+    location: str
+    status: PostStatus
+    priority: PostPriority
+    assigned_department: str | None = None
+    vote_count: int
+    comment_count: int
+    created_at: datetime
+
+
+class OfficialSummaryResponse(BaseModel):
+    """Live SQL KPI aggregation response for GET /api/official/summary."""
+
+    total_posts: int
+    by_status: dict[str, int]
+    by_category: dict[str, int]
+    by_department: dict[str, int]
+    by_priority: dict[str, int]
+    fixed_this_week: int
+    urgent_unassigned: int
+    top_unresolved: list[TopIssueItem]
+    trend_7d: list[TrendPoint]
 
 
 def _common_post_fields(

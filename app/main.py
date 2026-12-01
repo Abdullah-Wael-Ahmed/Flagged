@@ -14,7 +14,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import Settings, settings as default_settings
 from app.database import create_db_engine, create_session_factory, engine as default_engine, get_db
-from app.routes import attachment_routes, auth_routes, post_routes
+from app.routes import attachment_routes, auth_routes, official_routes, post_routes
 from scripts.init_db import init_db
 
 
@@ -93,6 +93,7 @@ def create_app(
     fastapi_app.include_router(auth_routes.router)
     fastapi_app.include_router(post_routes.router)
     fastapi_app.include_router(attachment_routes.router)
+    fastapi_app.include_router(official_routes.router)
 
     return fastapi_app
 
