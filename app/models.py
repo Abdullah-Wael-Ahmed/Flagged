@@ -62,6 +62,16 @@ class PostPriority(StrEnum):
     URGENT = "urgent"
 
 
+class AssignedDepartment(StrEnum):
+    """Allowed values for posts.assigned_department."""
+
+    IT = "IT"
+    FACILITIES = "Facilities"
+    STUDENT_AFFAIRS = "Student Affairs"
+    ACADEMIC_AFFAIRS = "Academic Affairs"
+    CAMPUS_SERVICES = "Campus Services"
+
+
 def _sql_in_check(column: str, enum_cls: type[StrEnum]) -> str:
     quoted = ", ".join(f"'{member.value}'" for member in enum_cls)
     return f"{column} IN ({quoted})"

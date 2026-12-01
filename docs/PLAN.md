@@ -170,11 +170,11 @@ Build the complete student & public REST API: stateless JWT + `bcrypt` authentic
 - `tests/test_phase2_concurrency.py`
 
 ### Implementation Checklist
-- [ ] Implement `app/auth.py` and `app/routes/auth_routes.py`.
-- [ ] Implement `app/services/image_service.py` (strictly in-memory; verify zero temp files).
-- [ ] Implement `app/schemas.py` ensuring anonymous posts ALWAYS mask `author_name = "Anonymous Student"` and omit `author_id` for every caller role (guest, student, official).
-- [ ] Implement `app/routes/post_routes.py` with PostgreSQL `TSVECTOR` search, atomic vote toggle, atomic comment counter, and edit/delete ownership + `open`-status guards.
-- [ ] Implement `app/routes/attachment_routes.py` with `ETag` + `?nocache=1`.
+- [x] Implement `app/auth.py` and `app/routes/auth_routes.py`.
+- [x] Implement `app/services/image_service.py` (strictly in-memory; verify zero temp files).
+- [x] Implement `app/schemas.py` ensuring anonymous posts ALWAYS mask `author_name = "Anonymous Student"` and omit `author_id` for every caller role (guest, student, official).
+- [x] Implement `app/routes/post_routes.py` with PostgreSQL `TSVECTOR` search, atomic vote toggle, atomic comment counter, and edit/delete ownership + `open`-status guards.
+- [x] Implement `app/routes/attachment_routes.py` with `ETag` + `?nocache=1`.
 
 ### Verification & Tests
 | Test File | Test Cases |
