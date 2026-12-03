@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flagged — Campus Feedback &amp; Issue Board</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 24V8h11l-2.2 4.5L20 17H11.5v7H9z' fill='white'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/fallback.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="container">
+        <div class="topbar-inner">
+          <a href="/" id="nav-brand-link" class="brand-link">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                <line x1="4" y1="22" x2="4" y2="15"></line>
+              </svg>
+            </span>
+            <span>
+              Flagged
+              <span class="brand-subtitle">Campus Issue &amp; Feedback Board</span>
+            </span>
+          </a>
+
+          <nav class="nav-actions" aria-label="Primary navigation">
+            <a href="/official" id="nav-official-link" class="btn btn-secondary btn-sm hidden">
+              Official Dashboard
+            </a>
+            <button type="button" id="open-submit-btn" class="btn btn-primary btn-sm">
+              + Report Issue
+            </button>
+            <a href="/auth" id="nav-login-link" class="btn btn-secondary btn-sm">
+              Sign In / Register
+            </a>
+            <div id="nav-user-group" class="row-wrap hidden">
+              <span id="nav-user-pill" class="user-pill"></span>
+              <button type="button" id="nav-logout-btn" class="btn btn-ghost btn-sm">Log Out</button>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="container">
+        <!-- Feed View (/) -->
+        <section id="feed-view" class="stack-md">
+          <div class="card card-pad stack-sm">
+            <div class="filter-controls-row">
+              <div style="position: relative;">
+                <label class="sr-only" for="search-input">Search campus issues</label>
+                <input
+                  id="search-input"
+                  class="input"
+                  type="search"
+                  placeholder="Search issues, buildings, keywords..."
+                  autocomplete="off"
+                >
+              </div>
+              <div>
+                <label class="sr-only" for="status-filter">Filter by status</label>
+                <select id="status-filter" class="select">
+                  <option value="">All Statuses</option>
+                  <option value="open">Open</option>
+                  <option value="under_review">Under Review</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="fixed">Fixed</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
+              <div>
+                <label class="sr-only" for="sort-select">Sort issues</label>
+                <select id="sort-select" class="select">
+                  <option value="top">Most Upvoted</option>
+                  <option value="newest">Newest</option>
+                  <option value="discussed">Most Discussed</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="category-pills" class="pill-group" role="group" aria-label="Filter by category">
+              <button type="button" class="pill is-active" data-category="">All Categories</button>
+              <button type="button" class="pill" data-category="labs">Labs</button>
+              <button type="button" class="pill" data-category="wifi_it">Wi-Fi &amp; IT</button>
+              <button type="button" class="pill" data-category="facilities">Facilities</button>
+              <button type="button" class="pill" data-category="academics">Academics</button>
+              <button type="button" class="pill" data-category="campus_services">Campus Services</button>
+            </div>
+
+            <div class="row-between">
+              <span id="feed-count-label" class="muted-text">Loading issues...</span>
+              <button type="button" id="reset-filters-btn" class="btn btn-ghost btn-xs hidden">
+                Reset Filters
+              </button>
+            </div>
+          </div>
+
+          <div id="feed-error" class="callout-error hidden" role="alert"></div>
+          <div id="feed-list" class="stack-md"></div>
+
+          <div id="feed-empty" class="card empty-state hidden">
+            <p class="m-0 font-bold text-slate-700">No campus issues match your filters.</p>
+            <p class="muted-text mt-1 mb-0">Try clearing your search or selecting another category.</p>
+          </div>
+
+          <div id="feed-pagination" class="stack-sm items-center pt-1">
+            <div id="feed-sentinel" class="h-px w-full" aria-hidden="true"></div>
+            <button type="button" id="load-more-btn" class="btn btn-secondary hidden">
+              Load More Issues
+            </button>
+            <span id="feed-end-label" class="muted-text hidden"></span>
+          </div>
+        </section>
+
+        <!-- Post Detail View (/posts/{id}) -->
+        <section id="detail-view" class="stack-md hidden">
+          <div>
+            <button type="button" id="back-to-feed-btn" class="btn btn-secondary btn-sm">
+              &larr; Back to Feed
+            </button>
+          </div>
+          <div id="detail-error" class="callout-error hidden" role="alert"></div>
+          <article id="detail-card" class="card card-pad"></article>
+          <section id="detail-comments-section" class="card card-pad stack-md hidden">
+            <h2 id="comments-heading" class="heading-md text-base font-extrabold text-slate-900 m-0">Comments</h2>
+            <div id="comment-composer-wrap"></div>
+            <div id="comments-list" class="stack-sm"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-inner">
+          <span>Flagged &mdash; CET 322 Campus Feedback &amp; Issue Board</span>
+          <span class="served-pill" title="Backend container / host serving responses">
+            <span class="served-dot" aria-hidden="true"></span>
+            Served by: <span id="served-by-host">connecting...</span>
+          </span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Submit / Edit Issue Modal -->
+  <div id="issue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="issue-modal-title">
+    <div class="modal-panel stack-md">
+      <div class="row-between">
+        <h2 id="issue-modal-title" class="heading-lg text-lg font-extrabold text-slate-900 m-0">Report Campus Issue</h2>
+        <button type="button" id="issue-modal-close" class="btn btn-ghost btn-sm" aria-label="Close modal">
+          &times; Close
+        </button>
+      </div>
+
+      <div id="issue-modal-error" class="callout-error hidden" role="alert"></div>
+
+      <form id="issue-form" class="stack-sm">
+        <div>
+          <label class="field-label" for="issue-title">Issue Title *</label>
+          <input id="issue-title" class="input" type="text" maxlength="160" required placeholder="e.g., No Wi-Fi signal in Engineering Hall 204">
+        </div>
+
+        <div class="form-two-col grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="field-label" for="issue-category">Category *</label>
+            <select id="issue-category" class="select" required>
+              <option value="labs">Labs</option>
+              <option value="wifi_it">Wi-Fi &amp; IT</option>
+              <option value="facilities">Facilities</option>
+              <option value="academics">Academics</option>
+              <option value="campus_services">Campus Services</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="issue-location">Building / Room Location *</label>
+            <input id="issue-location" class="input" type="text" maxlength="100" required placeholder="e.g., Building B - Lab 3">
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="issue-description">Description *</label>
+          <textarea id="issue-description" class="textarea" rows="4" maxlength="10000" required placeholder="Describe what happened, when it started, and who is affected..."></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="issue-anonymous" type="checkbox">
+          <span>Post Anonymously <span class="muted-text">(shows &ldquo;Anonymous Student&rdquo; publicly &amp; to officials)</span></span>
+        </label>
+
+        <div id="photo-field-wrap" class="stack-xs">
+          <label class="field-label" for="photo-input">
+            Photo Evidence <span id="photo-limit-hint" class="muted-text">(Optional &bull; JPG, PNG, WebP up to 5 MB)</span>
+          </label>
+          <div id="photo-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload photo attachment">
+            <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+            <div id="photo-placeholder">
+              <div class="font-bold text-slate-800">Click to choose a photo or drag &amp; drop</div>
+              <div class="muted-text mt-1">Automatically resized to &le;1200px with EXIF metadata stripped</div>
+            </div>
+            <div id="photo-preview-box" class="stack-xs items-center hidden">
+              <img id="photo-preview-img" class="preview-thumb" alt="Selected issue photo preview">
+              <div id="photo-preview-meta" class="muted-text"></div>
+              <button type="button" id="photo-remove-btn" class="btn btn-secondary btn-xs">Remove Photo</button>
+            </div>
+          </div>
+          <div id="photo-error" class="callout-error hidden" role="alert"></div>
+        </div>
+
+        <div id="edit-photo-note" class="muted-text hidden">
+          Existing photo attachment (if any) stays unchanged when editing post details.
+        </div>
+
+        <div class="row-between pt-2">
+          <button type="button" id="issue-modal-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="issue-submit-btn" class="btn btn-primary">Submit Issue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-panel modal-panel-sm stack-md">
+      <h2 id="delete-modal-title" class="heading-lg text-lg font-extrabold text-slate-900 m-0">Delete Issue?</h2>
+      <p id="delete-modal-text" class="muted-text m-0">
+        This permanently deletes the issue, along with its votes, comments, and photo attachment.
+      </p>
+      <div class="row-between">
+        <button type="button" id="delete-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="delete-confirm-btn" class="btn btn-danger">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox -->
+  <div id="photo-lightbox" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="Full-size photo viewer">
+    <button type="button" id="lightbox-close" class="btn btn-secondary btn-sm lightbox-close-btn fixed top-4 right-4">
+      &times; Close
+    </button>
+    <img id="lightbox-img" class="lightbox-img" alt="Full-size campus issue photo">
+  </div>
+
+  <script type="module" src="/static/js/feed.js"></script>
+</body>
+</html>

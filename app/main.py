@@ -3,19 +3,25 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 import socket
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.auth import get_settings
 from app.config import Settings, settings as default_settings
 from app.database import create_db_engine, create_session_factory, engine as default_engine, get_db
 from app.routes import attachment_routes, auth_routes, official_routes, post_routes
+from app.schemas import PublicConfigResponse
 from scripts.init_db import init_db
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
 class ServedByHeaderMiddleware:
@@ -90,10 +96,41 @@ def create_app(
                 content={"status": "error", "db": "disconnected", "host": host},
             )
 
+    @fastapi_app.get("/api/config", response_model=PublicConfigResponse, tags=["config"])
+    def get_public_config(
+        app_settings: Settings = Depends(get_settings),
+    ) -> PublicConfigResponse:
+        """Expose non-secret UI flags and upload limits to frontend pages."""
+        return PublicConfigResponse(
+            show_demo_credentials=app_settings.show_demo_credentials,
+            max_upload_mb=app_settings.max_upload_mb,
+        )
+
+    def _html_page(filename: str) -> FileResponse:
+        return FileResponse(STATIC_DIR / filename, media_type="text/html")
+
+    @fastapi_app.get("/", include_in_schema=False)
+    def serve_feed_page() -> FileResponse:
+        return _html_page("index.html")
+
+    @fastapi_app.get("/posts/{post_id}", include_in_schema=False)
+    def serve_post_detail_page(post_id: int) -> FileResponse:
+        _ = post_id
+        return _html_page("index.html")
+
+    @fastapi_app.get("/official", include_in_schema=False)
+    def serve_official_page() -> FileResponse:
+        return _html_page("official.html")
+
+    @fastapi_app.get("/auth", include_in_schema=False)
+    def serve_auth_page() -> FileResponse:
+        return _html_page("auth.html")
+
     fastapi_app.include_router(auth_routes.router)
     fastapi_app.include_router(post_routes.router)
     fastapi_app.include_router(attachment_routes.router)
     fastapi_app.include_router(official_routes.router)
+    fastapi_app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     return fastapi_app
 

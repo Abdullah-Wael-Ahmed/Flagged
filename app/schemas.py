@@ -335,6 +335,13 @@ class OfficialSummaryResponse(BaseModel):
     trend_7d: list[TrendPoint]
 
 
+class PublicConfigResponse(BaseModel):
+    """Public UI feature flags and upload limits returned by GET /api/config."""
+
+    show_demo_credentials: bool
+    max_upload_mb: int
+
+
 def _common_post_fields(
     post: Post,
     *,

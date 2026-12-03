@@ -289,11 +289,11 @@ Build the complete zero-build-step Vanilla JS (ES Modules) + HTML5 + Tailwind CD
 - `tests/test_phase4_ui_routes.py`
 
 ### Implementation Checklist
-- [ ] Add HTML page routes, `/static` mount, and `GET /api/config` to `app/main.py`.
-- [ ] Build `static/fallback.css` and `static/js/api.js` (with strict HTML escaping for all user-supplied text).
-- [ ] Build `static/auth.html`.
-- [ ] Build `static/index.html` and `static/js/feed.js` (feed + infinite scroll + Post Detail `/posts/{id}` + Submit/Edit modal).
-- [ ] Build `static/official.html` and `static/js/official.js` (KPIs + category/department bars + inline triage table + filtered CSV/PDF export downloads).
+- [x] Add HTML page routes, `/static` mount, and `GET /api/config` to `app/main.py`.
+- [x] Build `static/fallback.css` and `static/js/api.js` (with strict HTML escaping for all user-supplied text).
+- [x] Build `static/auth.html`.
+- [x] Build `static/index.html` and `static/js/feed.js` (feed + infinite scroll + Post Detail `/posts/{id}` + Submit/Edit modal).
+- [x] Build `static/official.html` and `static/js/official.js` (KPIs + category/department bars + inline triage table + filtered CSV/PDF export downloads).
 
 ### Automated Verification (`tests/test_phase4_ui_routes.py`)
 | Test Case | What It Verifies |
