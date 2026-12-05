@@ -344,11 +344,11 @@ Build the fast, deterministic synthetic data seeder (`SEED = 322`) so every depl
 - `tests/test_phase5_seeder.py`
 
 ### Implementation Checklist
-- [ ] Implement deterministic entity generators with `random.Random(322)`.
-- [ ] Implement fast programmatic `Pillow` mock photo generator (1000×700 textured/labeled campus cards, ~100–180 KB each, zero copyrighted or external assets).
-- [ ] Ensure duplicate links never self-reference, never cycle, and target non-archived posts.
-- [ ] Implement bulk loading + SQL counter sync (`vote_count`, `comment_count`) so full 10k seed finishes quickly (~10–30s).
-- [ ] Implement `test_manifest.json` export with `--manifest-path` override for test isolation.
+- [x] Implement deterministic entity generators with `random.Random(322)`.
+- [x] Implement fast programmatic `Pillow` mock photo generator (1000×700 textured/labeled campus cards, ~100–180 KB each, zero copyrighted or external assets).
+- [x] Ensure duplicate links never self-reference, never cycle, and target non-archived posts.
+- [x] Implement bulk loading + SQL counter sync (`vote_count`, `comment_count`) so full 10k seed finishes quickly (~10–30s).
+- [x] Implement `test_manifest.json` export with `--manifest-path` override for test isolation.
 
 ### Verification & Tests (`tests/test_phase5_seeder.py` + Full 10k Seed Check)
 | Verification | What It Verifies |
@@ -470,5 +470,5 @@ Implement the complete Locust user-simulation suite and all 5 targeted k6 benchm
 | **2** | Core Backend API (Auth, Posts, Search, Votes, Comments, Photos) | `pytest tests/test_phase2_*.py -v` (incl. concurrency) | Pending |
 | **3** | Official Backend API (Triage, Duplicates, KPIs, CSV & PDF) | `pytest tests/test_phase3_official.py -v` | Pending |
 | **4** | Full Frontend UI & Offline Fallback | `pytest tests/test_phase4_ui_routes.py -v` + 10-item Browser QA | Pending |
-| **5** | Deterministic Synthetic Seeder (`seed.py`) | `pytest tests/test_phase5_seeder.py -v` + full 10k seed audit | Pending |
+| **5** | Deterministic Synthetic Seeder (`seed.py`) | `pytest tests/test_phase5_seeder.py -v` + full 10k seed audit | Done |
 | **6** | Load-Testing Suite (Locust + 5 k6 Scenarios) | `pytest -v` + Locust & k6 smoke runs + Readiness Audit | Pending |
