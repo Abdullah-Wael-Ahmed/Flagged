@@ -4,6 +4,7 @@
  */
 
 import {
+  STATUSES,
   ApiError,
   apiFetch,
   buildPostQueryParams,
@@ -16,6 +17,7 @@ import {
   formatRelativeTime,
   getUser,
   initServedByFooter,
+  initStatusMultiSelect,
   priorityBadgeHtml,
   showToast,
   statusBadgeHtml,
@@ -31,7 +33,7 @@ const state = {
   filters: {
     q: "",
     category: "",
-    status: "",
+    status: [...STATUSES],
     sort: "top",
   },
   posts: [],
@@ -61,7 +63,10 @@ const feedView = document.getElementById("feed-view");
 const detailView = document.getElementById("detail-view");
 
 const searchInput = document.getElementById("search-input");
-const statusFilter = document.getElementById("status-filter");
+const statusFilterDropdown = document.getElementById("status-filter-dropdown");
+const statusFilterTrigger = document.getElementById("status-filter-trigger");
+const statusFilterLabel = document.getElementById("status-filter-label");
+const statusFilterMenu = document.getElementById("status-filter-menu");
 const sortSelect = document.getElementById("sort-select");
 const categoryPills = document.getElementById("category-pills");
 const feedCountLabel = document.getElementById("feed-count-label");
@@ -132,7 +137,9 @@ function renderNavbar() {
 
 function updateFilterUiIndicators() {
   const hasFilters = Boolean(
-    state.filters.q.trim() || state.filters.category || state.filters.status,
+    state.filters.q.trim()
+      || state.filters.category
+      || statusFilterControl.getEffective().length > 0,
   );
   resetFiltersBtn.classList.toggle("hidden", !hasFilters);
 
@@ -377,6 +384,7 @@ async function loadFeed(reset = true) {
 
   const params = buildPostQueryParams({
     ...state.filters,
+    status: statusFilterControl.getEffective(),
     limit: PAGE_LIMIT,
     offset: reset ? 0 : state.nextOffset,
   });
@@ -890,7 +898,7 @@ issueForm.addEventListener("submit", async (event) => {
         const matchesCategory =
           !state.filters.category || created.category === state.filters.category;
         const matchesStatus =
-          !state.filters.status || created.status === state.filters.status;
+          state.filters.status.includes(created.status);
 
         if (matchesCategory && matchesStatus) {
           state.posts = [created, ...state.posts];
@@ -1045,10 +1053,16 @@ categoryPills.addEventListener("click", (event) => {
   loadFeed(true);
 });
 
-statusFilter.addEventListener("change", () => {
-  state.filters.status = statusFilter.value;
-  updateFilterUiIndicators();
-  loadFeed(true);
+const statusFilterControl = initStatusMultiSelect({
+  dropdown: statusFilterDropdown,
+  trigger: statusFilterTrigger,
+  label: statusFilterLabel,
+  menu: statusFilterMenu,
+  onChange(selected) {
+    state.filters.status = selected;
+    updateFilterUiIndicators();
+    loadFeed(true);
+  },
 });
 
 sortSelect.addEventListener("change", () => {
@@ -1059,9 +1073,8 @@ sortSelect.addEventListener("change", () => {
 resetFiltersBtn.addEventListener("click", () => {
   state.filters.q = "";
   state.filters.category = "";
-  state.filters.status = "";
+  state.filters.status = statusFilterControl.reset();
   searchInput.value = "";
-  statusFilter.value = "";
   updateFilterUiIndicators();
   loadFeed(true);
 });

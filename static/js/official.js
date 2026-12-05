@@ -19,6 +19,7 @@ import {
   formatStatus,
   getToken,
   initServedByFooter,
+  initStatusMultiSelect,
   showToast,
   syncCurrentUser,
 } from "/static/js/api.js";
@@ -75,9 +76,6 @@ const filterStatusDropdown = document.getElementById("filter-status-dropdown");
 const filterStatusTrigger = document.getElementById("filter-status-trigger");
 const filterStatusLabel = document.getElementById("filter-status-label");
 const filterStatusMenu = document.getElementById("filter-status-menu");
-const filterStatusCheckboxes = Array.from(
-  filterStatusMenu.querySelectorAll('input[type="checkbox"]'),
-);
 const filterCategory = document.getElementById("filter-category");
 const filterDepartment = document.getElementById("filter-department");
 const filterPriority = document.getElementById("filter-priority");
@@ -308,7 +306,7 @@ async function loadTriageRows() {
 
   const params = buildPostQueryParams({
     ...state.filters,
-    status: getEffectiveStatusFilter(),
+    status: statusFilterControl.getEffective(),
     limit: PAGE_SIZE,
     offset: (state.page - 1) * PAGE_SIZE,
   });
@@ -541,56 +539,16 @@ filterQ.addEventListener("input", () => {
   }, 280);
 });
 
-function getEffectiveStatusFilter() {
-  return state.filters.status.length === STATUSES.length ? [] : state.filters.status;
-}
-
-function updateStatusFilterLabel() {
-  const selected = state.filters.status;
-  if (selected.length === STATUSES.length) {
-    filterStatusLabel.textContent = "All Statuses";
-  } else if (selected.length === 1) {
-    filterStatusLabel.textContent = formatStatus(selected[0]);
-  } else {
-    filterStatusLabel.textContent = `${selected.length} statuses`;
-  }
-}
-
-function setStatusMenuOpen(isOpen) {
-  filterStatusMenu.classList.toggle("hidden", !isOpen);
-  filterStatusTrigger.setAttribute("aria-expanded", String(isOpen));
-}
-
-filterStatusTrigger.addEventListener("click", (event) => {
-  event.stopPropagation();
-  const isCurrentlyOpen = !filterStatusMenu.classList.contains("hidden");
-  setStatusMenuOpen(!isCurrentlyOpen);
-});
-
-filterStatusMenu.addEventListener("change", (event) => {
-  const checked = filterStatusCheckboxes
-    .filter((cb) => cb.checked)
-    .map((cb) => cb.value);
-  if (checked.length === 0 && event.target instanceof HTMLInputElement) {
-    event.target.checked = true;
-    return;
-  }
-  state.filters.status = checked;
-  updateStatusFilterLabel();
-  state.page = 1;
-  loadTriageRows();
-});
-
-document.addEventListener("click", (event) => {
-  if (!filterStatusDropdown.contains(event.target)) {
-    setStatusMenuOpen(false);
-  }
-});
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    setStatusMenuOpen(false);
-  }
+const statusFilterControl = initStatusMultiSelect({
+  dropdown: filterStatusDropdown,
+  trigger: filterStatusTrigger,
+  label: filterStatusLabel,
+  menu: filterStatusMenu,
+  onChange(selected) {
+    state.filters.status = selected;
+    state.page = 1;
+    loadTriageRows();
+  },
 });
 
 [
@@ -615,7 +573,7 @@ filterArchived.addEventListener("change", () => {
 resetFiltersBtn.addEventListener("click", () => {
   state.filters = {
     q: "",
-    status: [...STATUSES],
+    status: statusFilterControl.reset(),
     category: "",
     department: "",
     priority: "",
@@ -623,11 +581,6 @@ resetFiltersBtn.addEventListener("click", () => {
     include_archived: false,
   };
   filterQ.value = "";
-  filterStatusCheckboxes.forEach((cb) => {
-    cb.checked = true;
-  });
-  updateStatusFilterLabel();
-  setStatusMenuOpen(false);
   filterCategory.value = "";
   filterDepartment.value = "";
   filterPriority.value = "";
@@ -663,7 +616,7 @@ function buildExportQueryString() {
   const params = buildPostQueryParams({
     q: state.filters.q,
     category: state.filters.category,
-    status: getEffectiveStatusFilter(),
+    status: statusFilterControl.getEffective(),
     priority: state.filters.priority,
     department: state.filters.department,
     include_archived: state.filters.include_archived,

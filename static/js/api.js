@@ -431,3 +431,75 @@ export function showToast(message, type = "info", actionLink = null) {
     toast.remove();
   }, 4200);
 }
+
+/**
+ * Wire up a multi-select status checkbox dropdown with "all checked by default" semantics.
+ */
+export function initStatusMultiSelect({ dropdown, trigger, label, menu, onChange }) {
+  const checkboxes = Array.from(menu.querySelectorAll('input[type="checkbox"]'));
+
+  function getSelected() {
+    return checkboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+  }
+
+  function getEffective() {
+    const selected = getSelected();
+    return selected.length === STATUSES.length ? [] : selected;
+  }
+
+  function updateLabel() {
+    const selected = getSelected();
+    if (selected.length === STATUSES.length) {
+      label.textContent = "All Statuses";
+    } else if (selected.length === 1) {
+      label.textContent = formatStatus(selected[0]);
+    } else {
+      label.textContent = `${selected.length} statuses`;
+    }
+  }
+
+  function setOpen(isOpen) {
+    menu.classList.toggle("hidden", !isOpen);
+    trigger.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function reset() {
+    checkboxes.forEach((cb) => {
+      cb.checked = true;
+    });
+    updateLabel();
+    setOpen(false);
+    return [...STATUSES];
+  }
+
+  trigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isCurrentlyOpen = !menu.classList.contains("hidden");
+    setOpen(!isCurrentlyOpen);
+  });
+
+  menu.addEventListener("change", (event) => {
+    const selected = getSelected();
+    if (selected.length === 0 && event.target instanceof HTMLInputElement) {
+      event.target.checked = true;
+      return;
+    }
+    updateLabel();
+    onChange(selected);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!dropdown.contains(event.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+    }
+  });
+
+  updateLabel();
+  return { getSelected, getEffective, reset };
+}
