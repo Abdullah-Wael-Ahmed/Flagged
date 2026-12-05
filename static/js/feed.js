@@ -281,6 +281,19 @@ function buildFeedCardElement(post) {
     `
     : "";
 
+  const officialNoteIndicatorHtml = post.official_note
+    ? `
+      <a
+        href="/posts/${post.id}"
+        data-post-link="${post.id}"
+        class="badge ${post.status === "fixed" ? "badge-status-fixed" : "badge-role-official"}"
+        title="View official note"
+      >
+        ${post.status === "fixed" ? "&#10003; Resolution Note" : "Official Note"}
+      </a>
+    `
+    : "";
+
   card.innerHTML = `
     ${renderPostMetaRow(post)}
     ${renderDuplicateBanner(post, { isDetail: false })}
@@ -297,6 +310,7 @@ function buildFeedCardElement(post) {
         <a href="/posts/${post.id}" data-post-link="${post.id}" class="btn btn-ghost btn-xs">
           ${post.comment_count} ${post.comment_count === 1 ? "Comment" : "Comments"}
         </a>
+        ${officialNoteIndicatorHtml}
       </div>
       ${renderOwnerControls(post, { sizeClass: "btn-xs", editLabel: "Edit" })}
     </div>

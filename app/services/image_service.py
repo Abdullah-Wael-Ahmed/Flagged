@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import io
-from pathlib import Path
+from uuid import uuid4
 
 from fastapi import HTTPException, status
 from PIL import Image, ImageOps, UnidentifiedImageError, features
@@ -29,13 +29,9 @@ class ProcessedImage:
     data: bytes
 
 
-def _sanitize_filename(original_filename: str | None, extension: str) -> str:
-    raw_name = Path(original_filename or "upload").name
-    stem = Path(raw_name).stem.strip() or "upload"
-    max_stem_len = 160 - len(extension)
-    safe_stem = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in stem)
-    safe_stem = safe_stem[:max_stem_len].strip("._") or "upload"
-    return f"{safe_stem}{extension}"
+def _generate_filename(extension: str) -> str:
+    """Generate a unique server-side filename without leaking the client's original name."""
+    return f"issue-{uuid4().hex[:16]}{extension}"
 
 
 def _to_rgb(image: Image.Image) -> Image.Image:
@@ -105,7 +101,7 @@ def process_image_bytes(
 
     encoded_bytes = output.getvalue()
     return ProcessedImage(
-        filename=_sanitize_filename(filename, extension),
+        filename=_generate_filename(extension),
         mime_type=mime_type,
         size_bytes=len(encoded_bytes),
         width=width,

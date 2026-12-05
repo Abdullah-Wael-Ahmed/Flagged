@@ -24,7 +24,7 @@ from app.services.report_service import PostFilters
 def get_post_filter_params(
     q: str | None = Query(default=None),
     category: PostCategory | None = Query(default=None),
-    status_filter: PostStatus | None = Query(default=None, alias="status"),
+    status_filter: list[PostStatus] | None = Query(default=None, alias="status"),
     priority: PostPriority | None = Query(default=None),
     department: AssignedDepartment | None = Query(default=None),
     include_archived: bool = Query(default=False),
@@ -33,7 +33,7 @@ def get_post_filter_params(
     return PostFilters(
         q=q,
         category=category,
-        status=status_filter,
+        status=tuple(status_filter) if status_filter else None,
         priority=priority,
         department=department,
         include_archived=include_archived,

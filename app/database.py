@@ -22,6 +22,7 @@ def create_db_engine(app_settings: Settings) -> Engine:
         pool_size=app_settings.db_pool_size,
         max_overflow=app_settings.db_max_overflow,
         pool_pre_ping=True,
+        connect_args={"options": "-c timezone=UTC"},
         future=True,
     )
 

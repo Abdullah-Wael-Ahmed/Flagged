@@ -282,7 +282,13 @@ export function buildPostQueryParams(filters = {}) {
   if (filters.category) {
     params.set("category", filters.category);
   }
-  if (filters.status) {
+  if (Array.isArray(filters.status)) {
+    for (const statusValue of filters.status) {
+      if (statusValue) {
+        params.append("status", statusValue);
+      }
+    }
+  } else if (filters.status) {
     params.set("status", filters.status);
   }
   if (filters.priority) {

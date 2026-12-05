@@ -113,15 +113,26 @@
                 <input id="filter-q" class="input input-sm" type="search" placeholder="Keywords or location...">
               </div>
               <div>
-                <label class="field-label" for="filter-status">Status</label>
-                <select id="filter-status" class="select select-sm">
-                  <option value="">All Statuses</option>
-                  <option value="open">Open</option>
-                  <option value="under_review">Under Review</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="fixed">Fixed</option>
-                  <option value="closed">Closed</option>
-                </select>
+                <label class="field-label" for="filter-status-trigger">Status</label>
+                <div id="filter-status-dropdown" class="multi-select">
+                  <button
+                    id="filter-status-trigger"
+                    type="button"
+                    class="select select-sm multi-select-trigger"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                  >
+                    <span id="filter-status-label">All Statuses</span>
+                    <span aria-hidden="true">&#9662;</span>
+                  </button>
+                  <div id="filter-status-menu" class="multi-select-menu hidden" role="group" aria-label="Filter by status">
+                    <label class="multi-select-option"><input type="checkbox" value="open" checked> Open</label>
+                    <label class="multi-select-option"><input type="checkbox" value="under_review" checked> Under Review</label>
+                    <label class="multi-select-option"><input type="checkbox" value="in_progress" checked> In Progress</label>
+                    <label class="multi-select-option"><input type="checkbox" value="fixed" checked> Fixed</label>
+                    <label class="multi-select-option"><input type="checkbox" value="closed" checked> Closed</label>
+                  </div>
+                </div>
               </div>
               <div>
                 <label class="field-label" for="filter-category">Category</label>

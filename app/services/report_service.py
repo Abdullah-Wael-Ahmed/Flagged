@@ -76,10 +76,17 @@ class PostFilters:
 
     q: str | None = None
     category: PostCategory | None = None
-    status: PostStatus | None = None
+    status: PostStatus | tuple[PostStatus, ...] | None = None
     priority: PostPriority | None = None
     department: AssignedDepartment | None = None
     include_archived: bool = False
+
+    def _status_tuple(self) -> tuple[PostStatus, ...]:
+        if self.status is None:
+            return ()
+        if isinstance(self.status, PostStatus):
+            return (self.status,)
+        return tuple(self.status)
 
     def apply_to(self, stmt: Select) -> Select:
         """Apply standardized WHERE clauses so feed and exports stay strictly aligned."""
@@ -91,8 +98,11 @@ class PostFilters:
             )
         if self.category is not None:
             stmt = stmt.where(Post.category == self.category)
-        if self.status is not None:
-            stmt = stmt.where(Post.status == self.status)
+        statuses = self._status_tuple()
+        if len(statuses) == 1:
+            stmt = stmt.where(Post.status == statuses[0])
+        elif len(statuses) > 1:
+            stmt = stmt.where(Post.status.in_(statuses))
         if self.priority is not None:
             stmt = stmt.where(Post.priority == self.priority)
         if self.department is not None:
@@ -106,8 +116,9 @@ class PostFilters:
             parts.append(f'q="{self.q.strip()}"')
         if self.category is not None:
             parts.append(f"category={self.category.value}")
-        if self.status is not None:
-            parts.append(f"status={self.status.value}")
+        statuses = self._status_tuple()
+        if statuses:
+            parts.append(f"status={','.join(s.value for s in statuses)}")
         if self.priority is not None:
             parts.append(f"priority={self.priority.value}")
         if self.department is not None:
