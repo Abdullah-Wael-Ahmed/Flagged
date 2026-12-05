@@ -305,9 +305,9 @@ Build the complete zero-build-step Vanilla JS (ES Modules) + HTML5 + Tailwind CD
 
 ### Structured Manual Browser QA Checklist (Phase 4 Gate)
 Start the server (`uvicorn app.main:app --reload`) and verify every box in a browser:
-- [ ] **Auth Flow:** Register a new synthetic student on `/auth`, confirm redirect to `/` with user pill; log out; log back in; verify Official Login works and shows the "Official Dashboard" nav link only for officials.
-- [ ] **Demo Credentials Toggle:** Confirm the demo credentials helper card appears when `SHOW_DEMO_CREDENTIALS=true` and disappears when set to `false`.
-- [ ] **Submit & Photo Preview:** Submit an issue with a JPG/PNG photo via modal; confirm client-side preview renders, upload succeeds, and lazy-loaded photo appears on the feed card.
+- [x] **Auth Flow:** Register a new synthetic student on `/auth`, confirm redirect to `/` with user pill; log out; log back in; verify Official Login works and shows the "Official Dashboard" nav link only for officials.
+- [x] **Demo Credentials Toggle:** Confirm the demo credentials helper card appears when `SHOW_DEMO_CREDENTIALS=true` and disappears when set to `false`.
+- [x] **Submit & Photo Preview:** Submit an issue with a JPG/PNG photo via modal; confirm client-side preview renders, upload succeeds, and lazy-loaded photo appears on the feed card.
 - [ ] **Anonymous Posting:** Submit an anonymous issue; verify card shows `Anonymous Student`, author still sees `Edit / Delete` while `open`, and logging in as an Official STILL shows `Anonymous Student` (no author leak).
 - [ ] **Feed Interactions:** Test keyword search, category pills, status filter, sort dropdowns (*Most Upvoted*, *Newest*, *Most Discussed*), upvote toggle persistence across page reload, and infinite scroll / "Load More" pagination.
 - [ ] **Post Detail Deep-Linking:** Click into a post (`/posts/{id}`), hit browser refresh (`F5`), confirm page reloads directly into that post detail view with full photo, student comments, highlighted `"Official"` comment badges, green resolution note callout (`Fixed`), and clickable duplicate parent link.

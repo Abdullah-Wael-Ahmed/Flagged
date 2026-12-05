@@ -55,39 +55,37 @@
             </p>
           </div>
 
-          <div class="auth-tabs" role="tablist" aria-label="Account role">
-            <button id="tab-student" type="button" class="auth-tab is-active" role="tab" aria-selected="true">
-              Student Login / Register
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button id="tab-login" type="button" class="auth-tab is-active" role="tab" aria-selected="true">
+              Sign In
             </button>
-            <button id="tab-official" type="button" class="auth-tab" role="tab" aria-selected="false">
-              University Official Login
+            <button id="tab-register" type="button" class="auth-tab" role="tab" aria-selected="false">
+              Student Register
             </button>
           </div>
 
           <div id="auth-error" class="callout-error hidden" role="alert"></div>
 
-          <!-- Student Login / Register Panel -->
-          <div id="panel-student" class="stack-md">
-            <div class="pill-group" role="tablist" aria-label="Student auth mode">
-              <button id="subtab-student-login" type="button" class="pill is-active">Sign In</button>
-              <button id="subtab-student-register" type="button" class="pill">Create Student Account</button>
-            </div>
-
-            <form id="student-login-form" class="stack-sm">
+          <!-- Unified Sign In Panel -->
+          <div id="panel-login" class="stack-md">
+            <form id="login-form" class="stack-sm">
               <div>
-                <label class="field-label" for="student-login-email">Campus Email</label>
-                <input id="student-login-email" class="input" type="email" autocomplete="email" required placeholder="student_001@campus.test">
+                <label class="field-label" for="login-email">Email</label>
+                <input id="login-email" class="input" type="email" autocomplete="email" required placeholder="student_001@campus.test or official_it@campus.test">
               </div>
               <div>
-                <label class="field-label" for="student-login-password">Password</label>
-                <input id="student-login-password" class="input" type="password" autocomplete="current-password" required placeholder="Enter your password">
+                <label class="field-label" for="login-password">Password</label>
+                <input id="login-password" class="input" type="password" autocomplete="current-password" required placeholder="Enter your password">
               </div>
-              <button id="student-login-submit" type="submit" class="btn btn-primary btn-block w-full mt-1">
-                Sign In as Student
+              <button id="login-submit" type="submit" class="btn btn-primary btn-block w-full mt-1">
+                Sign In
               </button>
             </form>
+          </div>
 
-            <form id="student-register-form" class="stack-sm hidden">
+          <!-- Student Register Panel -->
+          <div id="panel-register" class="stack-md hidden">
+            <form id="student-register-form" class="stack-sm">
               <div>
                 <label class="field-label" for="register-name">Full Name</label>
                 <input id="register-name" class="input" type="text" maxlength="100" required placeholder="Alex Rivera">
@@ -102,26 +100,6 @@
               </div>
               <button id="student-register-submit" type="submit" class="btn btn-primary btn-block w-full mt-1">
                 Create Student Account
-              </button>
-            </form>
-          </div>
-
-          <!-- University Official Login Panel -->
-          <div id="panel-official" class="stack-md hidden">
-            <div class="callout-note callout-flush text-sm mt-0">
-              University Official accounts access the triage queue, duplicate linking, live KPIs, and CSV/PDF report exports.
-            </div>
-            <form id="official-login-form" class="stack-sm">
-              <div>
-                <label class="field-label" for="official-login-email">Official Email</label>
-                <input id="official-login-email" class="input" type="email" autocomplete="email" required placeholder="official_it@campus.test">
-              </div>
-              <div>
-                <label class="field-label" for="official-login-password">Password</label>
-                <input id="official-login-password" class="input" type="password" autocomplete="current-password" required placeholder="Enter official password">
-              </div>
-              <button id="official-login-submit" type="submit" class="btn btn-primary btn-block w-full mt-1">
-                Sign In to Official Dashboard
               </button>
             </form>
           </div>
@@ -194,15 +172,12 @@
     const DEMO_STUDENT_PASS = "DemoStudent!2026";
     const DEMO_OFFICIAL_PASS = "DemoOfficial!2026";
 
-    const tabStudent = document.getElementById("tab-student");
-    const tabOfficial = document.getElementById("tab-official");
-    const panelStudent = document.getElementById("panel-student");
-    const panelOfficial = document.getElementById("panel-official");
-    const subtabLogin = document.getElementById("subtab-student-login");
-    const subtabRegister = document.getElementById("subtab-student-register");
-    const studentLoginForm = document.getElementById("student-login-form");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+    const panelLogin = document.getElementById("panel-login");
+    const panelRegister = document.getElementById("panel-register");
+    const loginForm = document.getElementById("login-form");
     const studentRegisterForm = document.getElementById("student-register-form");
-    const officialLoginForm = document.getElementById("official-login-form");
     const authError = document.getElementById("auth-error");
     const demoCard = document.getElementById("demo-credentials-card");
     const activeBanner = document.getElementById("active-session-banner");
@@ -220,24 +195,15 @@
       authError.classList.add("hidden");
     }
 
-    function setRoleTab(role) {
-      clearError();
-      const isOfficial = role === "official";
-      tabStudent.classList.toggle("is-active", !isOfficial);
-      tabStudent.setAttribute("aria-selected", String(!isOfficial));
-      tabOfficial.classList.toggle("is-active", isOfficial);
-      tabOfficial.setAttribute("aria-selected", String(isOfficial));
-      panelStudent.classList.toggle("hidden", isOfficial);
-      panelOfficial.classList.toggle("hidden", !isOfficial);
-    }
-
-    function setStudentSubtab(mode) {
+    function setAuthTab(mode) {
       clearError();
       const isRegister = mode === "register";
-      subtabLogin.classList.toggle("is-active", !isRegister);
-      subtabRegister.classList.toggle("is-active", isRegister);
-      studentLoginForm.classList.toggle("hidden", isRegister);
-      studentRegisterForm.classList.toggle("hidden", !isRegister);
+      tabLogin.classList.toggle("is-active", !isRegister);
+      tabLogin.setAttribute("aria-selected", String(!isRegister));
+      tabRegister.classList.toggle("is-active", isRegister);
+      tabRegister.setAttribute("aria-selected", String(isRegister));
+      panelLogin.classList.toggle("hidden", isRegister);
+      panelRegister.classList.toggle("hidden", !isRegister);
     }
 
     function getSafeNextUrl(defaultPath) {
@@ -266,28 +232,27 @@
       }
     }
 
-    tabStudent.addEventListener("click", () => setRoleTab("student"));
-    tabOfficial.addEventListener("click", () => setRoleTab("official"));
-    subtabLogin.addEventListener("click", () => setStudentSubtab("login"));
-    subtabRegister.addEventListener("click", () => setStudentSubtab("register"));
+    tabLogin.addEventListener("click", () => setAuthTab("login"));
+    tabRegister.addEventListener("click", () => setAuthTab("register"));
 
-    studentLoginForm.addEventListener("submit", (event) => {
+    loginForm.addEventListener("submit", (event) => {
       event.preventDefault();
       handleAuthSubmit({
-        button: document.getElementById("student-login-submit"),
+        button: document.getElementById("login-submit"),
         busyLabel: "Signing in...",
-        idleLabel: "Sign In as Student",
+        idleLabel: "Sign In",
         errorFallback: "Unable to sign in",
         async run() {
-          const email = document.getElementById("student-login-email").value.trim();
-          const password = document.getElementById("student-login-password").value;
+          const email = document.getElementById("login-email").value.trim();
+          const password = document.getElementById("login-password").value;
           const data = await apiFetch("/api/auth/login", {
             method: "POST",
             auth: false,
             body: { email, password },
           });
           setSession(data.access_token, data.user);
-          window.location.assign(getSafeNextUrl("/"));
+          const defaultPath = data.user && data.user.role === "official" ? "/official" : "/";
+          window.location.assign(getSafeNextUrl(defaultPath));
         },
       });
     });
@@ -314,34 +279,6 @@
       });
     });
 
-    officialLoginForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      handleAuthSubmit({
-        button: document.getElementById("official-login-submit"),
-        busyLabel: "Verifying credentials...",
-        idleLabel: "Sign In to Official Dashboard",
-        errorFallback: "Unable to sign in",
-        async run() {
-          const email = document.getElementById("official-login-email").value.trim();
-          const password = document.getElementById("official-login-password").value;
-          const data = await apiFetch("/api/auth/login", {
-            method: "POST",
-            auth: false,
-            body: { email, password },
-          });
-          if (!data.user || data.user.role !== "official") {
-            clearSession();
-            showError(
-              "This account does not have University Official privileges. Use the Student tab or an official account.",
-            );
-            return;
-          }
-          setSession(data.access_token, data.user);
-          window.location.assign(getSafeNextUrl("/official"));
-        },
-      });
-    });
-
     demoCard.addEventListener("click", (event) => {
       const btn = event.target.closest("[data-demo-email]");
       if (!btn) {
@@ -349,16 +286,10 @@
       }
       const role = btn.getAttribute("data-demo-role");
       const email = btn.getAttribute("data-demo-email");
-      if (role === "official") {
-        setRoleTab("official");
-        document.getElementById("official-login-email").value = email;
-        document.getElementById("official-login-password").value = DEMO_OFFICIAL_PASS;
-      } else {
-        setRoleTab("student");
-        setStudentSubtab("login");
-        document.getElementById("student-login-email").value = email;
-        document.getElementById("student-login-password").value = DEMO_STUDENT_PASS;
-      }
+      setAuthTab("login");
+      document.getElementById("login-email").value = email;
+      document.getElementById("login-password").value =
+        role === "official" ? DEMO_OFFICIAL_PASS : DEMO_STUDENT_PASS;
       showToast(`Filled ${email}`, "info");
     });
 
@@ -372,11 +303,8 @@
       initServedByFooter();
 
       const params = new URLSearchParams(window.location.search);
-      if (params.get("role") === "official" || params.get("next") === "/official") {
-        setRoleTab("official");
-      } else if (params.get("mode") === "register") {
-        setRoleTab("student");
-        setStudentSubtab("register");
+      if (params.get("mode") === "register") {
+        setAuthTab("register");
       }
 
       const [config, currentUser] = await Promise.all([
