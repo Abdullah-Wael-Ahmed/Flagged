@@ -1,6 +1,6 @@
 # Flagged — Codebase Architecture Guide (Express MVC Mental Model)
 
-> **Related Docs:** [`project_blueprint.md`](../project_blueprint.md) · [`docs/PLAN.md`](./PLAN.md)
+> **Related Docs:** [`README.md`](../README.md) · [`docs/SETUP.md`](./SETUP.md) · [`project_blueprint.md`](../project_blueprint.md) · [`docs/PLAN.md`](./PLAN.md)
 
 This guide explains how **Flagged** is structured, what every file does, and how requests move through the codebase — mapped directly to the **Express MVC** pattern.
 
@@ -29,6 +29,7 @@ Compared to a classic Express MVC app, there are only **four structural differen
 | `config/env.js` | [`app/config.py`](../app/config.py) | Loads `.env` and validates all runtime env vars into a frozen `Settings` dataclass at boot |
 | `config/db.js` | [`app/database.py`](../app/database.py) | SQLAlchemy connection pool + per-request `get_db()` dependency |
 | `migrations/` / SQL DDL | [`scripts/schema.sql`](../scripts/schema.sql), [`scripts/init_db.py`](../scripts/init_db.py) | Idempotent PostgreSQL 16 DDL + advisory-locked schema initializer |
+| `seeds/` | [`scripts/seed.py`](../scripts/seed.py) | Deterministic synthetic data seeder (`SEED = 322`) + `test_manifest.json` export |
 | `models/*.js` | [`app/models.py`](../app/models.py) | SQLAlchemy ORM models and allowed enums mirroring `schema.sql` |
 | `validators/` + DTOs | [`app/schemas.py`](../app/schemas.py) | Pydantic v2 input validation, response serialization, and anonymity masking |
 | `middleware/auth.js` | [`app/auth.py`](../app/auth.py) | `bcrypt` hashing, HS256 JWT sign/verify, and auth/RBAC `Depends(...)` guards |
@@ -91,16 +92,21 @@ Flagged/
 │   └── services/
 │       ├── image_service.py        # In-memory Pillow validation, EXIF strip, resize, WebP/JPEG
 │       └── report_service.py       # Shared PostFilters, KPI SQL, streaming CSV, ReportLab PDF
+├── docs/
+│   ├── SETUP.md                    # Local .env, PostgreSQL user/DB creation, seeding & run guide
+│   ├── ARCHITECTURE.md             # Codebase guide (this file)
+│   └── PLAN.md                     # Phased implementation & verification plan
 ├── scripts/
 │   ├── schema.sql                  # Single source of truth PostgreSQL 16 DDL + indexes
-│   └── init_db.py                  # Advisory-locked idempotent schema runner
+│   ├── init_db.py                  # Advisory-locked idempotent schema runner
+│   └── seed.py                     # Deterministic synthetic data seeder (SEED = 322)
 ├── static/
 │   ├── index.html                  # Student feed + post detail + submit/edit modal
 │   ├── official.html               # University official triage dashboard
-│   ├── auth.html                   # Student & official login/register page
+│   ├── auth.html                   # Unified Sign In / Student Register page
 │   ├── fallback.css                # Offline-safe CSS backup if Tailwind CDN is blocked
 │   └── js/
-│       ├── api.js                  # Shared fetch wrapper, JWT storage, X-Served-By, XSS escape
+│       ├── api.js                  # Shared fetch wrapper, JWT, multi-status filter, X-Served-By, XSS escape
 │       ├── feed.js                 # Infinite scroll feed, filters, detail view, modal, voting
 │       └── official.js             # KPI bars, paginated triage table, CSV/PDF downloads
 └── tests/
@@ -111,7 +117,8 @@ Flagged/
     ├── test_phase2_attachments.py  # EXIF transpose/strip, size limits, zero temp files, ETag
     ├── test_phase2_concurrency.py  # Multi-threaded vote & comment race tests
     ├── test_phase3_official.py     # Official RBAC, duplicate cycle races, KPIs, CSV & PDF
-    └── test_phase4_ui_routes.py    # HTML shells, static assets, /api/config
+    ├── test_phase4_ui_routes.py    # HTML shells, static assets, /api/config
+    └── test_phase5_seeder.py       # --small determinism, DB invariants, Pillow images, manifest API checks
 ```
 
 ### A. Boot, Config & Database Foundation
@@ -121,10 +128,11 @@ Flagged/
   - `lifespan`: startup/shutdown lifecycle hook; runs `init_db()` on boot only when `AUTO_INIT_DB=true`.
   - Global exception handler returning plain-text `500 Internal Server Error` with `X-Served-By`.
   - Built-in endpoints: `GET /health` (`SELECT 1` → `200` / `503`), `GET /api/config` (`show_demo_credentials`, `max_upload_mb`), HTML page routes (`/`, `/posts/{post_id}`, `/official`, `/auth`), `/static` file mount, and `include_router(...)` for all 4 API routers.
-- **[`app/config.py`](../app/config.py)** — Reads `.env` (`load_dotenv(override=False)`) and parses/validates all config values (`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `BCRYPT_ROUNDS`, `MAX_UPLOAD_MB`, `APP_PORT`, `AUTO_INIT_DB`, `SHOW_DEMO_CREDENTIALS`) into a frozen `Settings` dataclass. Fails fast on missing secrets or out-of-range values.
-- **[`app/database.py`](../app/database.py)** — Creates the pooled SQLAlchemy engine (`pool_pre_ping=True`), non-autocommitting `SessionLocal` factory, ORM `Base`, and `get_db()` request dependency.
+- **[`app/config.py`](../app/config.py)** — Reads `.env` (`load_dotenv(override=False)`) and parses/validates all config values (`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `BCRYPT_ROUNDS`, `MAX_UPLOAD_MB`, `APP_PORT`, `AUTO_INIT_DB`, `SHOW_DEMO_CREDENTIALS`) into a frozen `Settings` dataclass. Fails fast on missing secrets or out-of-range values (`AUTO_INIT_DB` defaults to `false` in code, while `.env.example` sets `true`).
+- **[`app/database.py`](../app/database.py)** — Creates the pooled SQLAlchemy engine (`pool_pre_ping=True`, `connect_args={"options": "-c timezone=UTC"}` to standardize DB sessions to UTC), non-autocommitting `SessionLocal` factory, ORM `Base`, and `get_db()` request dependency.
 - **[`scripts/schema.sql`](../scripts/schema.sql)** — Idempotent (`IF NOT EXISTS`) PostgreSQL 16 DDL defining 5 tables (`users`, `posts`, `attachments`, `votes`, `comments`), `CHECK` / `UNIQUE` / `ON DELETE CASCADE` constraints, the generated full-text column `posts.search_tsv`, and 6 indexes (including `GIN` on `search_tsv`).
 - **[`scripts/init_db.py`](../scripts/init_db.py)** — Runs `schema.sql` inside `pg_advisory_xact_lock(322001)` so multiple replicas booting simultaneously serialize cleanly without DDL race errors. Usable both from CLI (`python scripts/init_db.py`) and from `app/main.py`.
+- **[`scripts/seed.py`](../scripts/seed.py)** — Deterministic synthetic data seeder (`SEED = 322`) supporting full mode (`200` students, `5` officials, `10,000` posts, `1,000` programmatic `1000x700` Pillow JPEG cards, `50,000` votes, `20,000` comments) and `--small` mode (`50` students, `5` officials, `500` posts, `50` attachments, `2,500` votes, `1,000` comments), plus `--reset` and `--manifest-path`. Bulk-loads rows via `psycopg` `COPY` (binary `COPY` for `attachments`), syncs `vote_count`/`comment_count` in SQL, runs `VACUUM ANALYZE`, and writes `load_tests/test_manifest.json` (gitignored).
 
 ### B. Database Models vs. API Schemas
 
@@ -151,7 +159,7 @@ Flagged/
   - `POST /login`: verifies bcrypt hash (`401` on mismatch), returns JWT + user profile.
   - `GET /me`: returns the authenticated user's profile.
 - **[`app/routes/post_routes.py`](../app/routes/post_routes.py)** (`/api/posts`)
-  - `GET /`: paginated feed with PostgreSQL `TSVECTOR` full-text search (`q`), facet filters (`category`, `status`, `priority`, `department`), sorting (`top`, `newest`, `discussed`), archived filtering (`include_archived` honored only for officials), and batch `has_voted` lookup.
+  - `GET /`: paginated feed with PostgreSQL `TSVECTOR` full-text search (`q`), facet filters (`category`, repeatable multi-value `status`, `priority`, `department`), sorting (`top`, `newest`, `discussed`), archived filtering (`include_archived` honored only for officials), and batch `has_voted` lookup.
   - `POST /`: accepts **both** `application/json` and `multipart/form-data` (with optional `photo`), runs image processing in memory, and commits `Post` + `Attachment` atomically.
   - `GET /{post_id}`: full post detail with attachment metadata, non-archived duplicate parent summary, and chronological comments.
   - `PATCH /{post_id}` & `DELETE /{post_id}`: allows authors only while `status == 'open'` (`409` once triaged, `403` for other students), allows officials at any status, and blocks non-owners from unmasking anonymous posts (`403`). `DELETE` hard-deletes and cascades in PostgreSQL.
@@ -166,14 +174,14 @@ Flagged/
   - `GET /export.csv`: uncapped streaming CSV download respecting active filters.
   - `GET /export.pdf`: styled in-memory PDF status report respecting active filters (`limit` `1..500`, default `100`).
 - **Private route helpers** (prefixed with `_` — internal modules, not routers):
-  - **[`app/routes/_post_helpers.py`](../app/routes/_post_helpers.py)**: `get_post_filter_params` (shared query-param parser for feed, CSV, and PDF) and `load_post_for_detail` (uses `.load_only(...)` on `Attachment` so post detail queries never fetch raw `BYTEA` image bytes).
+  - **[`app/routes/_post_helpers.py`](../app/routes/_post_helpers.py)**: `get_post_filter_params` (shared query-param parser for feed, CSV, and PDF, accepting repeatable `list[PostStatus]` for `status`) and `load_post_for_detail` (uses `.load_only(...)` on `Attachment` so post detail queries never fetch raw `BYTEA` image bytes).
   - **[`app/routes/_multipart.py`](../app/routes/_multipart.py)**: pure-RAM streaming `multipart/form-data` parser replacing Starlette's default `UploadFile` (which spools files >1 MB to temporary disk files). Enforces `MAX_UPLOAD_MB` mid-stream (`413`) with zero disk writes.
 
 ### E. Services (`app/services/`)
 
-- **[`app/services/image_service.py`](../app/services/image_service.py)** — Pure in-memory `Pillow` pipeline (`process_image_bytes`): checks size (`413`), decodes & validates format (JPEG/PNG/WebP), applies `exif_transpose()`, converts RGBA/palette images to white-backed RGB, strips all EXIF metadata by re-encoding, resizes longest edge to `<= 1200px` (Lanczos), and outputs WebP (or JPEG fallback).
+- **[`app/services/image_service.py`](../app/services/image_service.py)** — Pure in-memory `Pillow` pipeline (`process_image_bytes`): checks size (`413`), decodes & validates format (JPEG/PNG/WebP), applies `exif_transpose()`, converts RGBA/palette images to white-backed RGB, strips all EXIF metadata by re-encoding, resizes longest edge to `<= 1200px` (Lanczos), outputs WebP (or JPEG fallback), and assigns a non-identifying UUID filename (`issue-<16-hex>.webp`/`.jpg`) so original client filenames are never exposed.
 - **[`app/services/report_service.py`](../app/services/report_service.py)** — Shared reporting & query engine:
-  - `PostFilters`: single `WHERE`-clause builder shared by `GET /api/posts`, `export.csv`, and `export.pdf` so exported data always matches the UI filters.
+  - `PostFilters`: single `WHERE`-clause builder (supporting single or multi-status `IN (...)` filtering) shared by `GET /api/posts`, `export.csv`, and `export.pdf` so exported data always matches the UI filters.
   - `get_official_summary`: live SQL `GROUP BY` aggregations (`by_status`, `by_category`, `by_department`, `by_priority`, `fixed_this_week`, `urgent_unassigned`), top 10 unresolved issues, and a zero-filled 7-day creation trend.
   - `stream_posts_csv`: lazy generator reading via a PostgreSQL server-side cursor (`yield_per=250`), flushing every 50 rows while masking anonymous authors.
   - `build_status_report_pdf`: pure in-memory `ReportLab` landscape Letter PDF containing 100%-scope KPI summary tables plus a capped top-issues table (`repeatRows=1`) with HTML/XML escaping and anonymity masking.
@@ -182,16 +190,16 @@ Flagged/
 
 Plain HTML5 + Tailwind CDN + Vanilla ES Modules (zero Node/Vite build step):
 
-- **[`static/js/api.js`](../static/js/api.js)** — Central HTTP & session helper: attaches `Authorization: Bearer <token>` from `localStorage`, captures `X-Served-By` from every response to update `#served-by-host`, clears stale tokens on `401`, formats FastAPI `{ detail }` errors, downloads authenticated CSV/PDF blobs, and exports `escapeHtml()` to prevent XSS.
-- **[`static/index.html`](../static/index.html)** + **[`static/js/feed.js`](../static/js/feed.js)** — Student social feed (20 posts/page via `IntersectionObserver` + "Load More"), Submit/Edit issue modal with client-side image preview, and Post Detail view (`/posts/{id}` via `history.pushState`).
-- **[`static/official.html`](../static/official.html)** + **[`static/js/official.js`](../static/js/official.js)** — Role-guarded Official Triage Dashboard: KPI cards, category/department progress bars, multi-facet filters, 25-row inline triage table, and filtered CSV/PDF export triggers.
-- **[`static/auth.html`](../static/auth.html)** — Student Login/Register & Official Login tabs, plus the demo-credentials helper card toggled by `GET /api/config`.
+- **[`static/js/api.js`](../static/js/api.js)** — Central HTTP & session helper: attaches `Authorization: Bearer <token>` from `localStorage`, captures `X-Served-By` from every response to update `#served-by-host`, clears stale tokens on `401`, formats FastAPI `{ detail }` errors, downloads authenticated CSV/PDF blobs, builds repeatable query params (`buildPostQueryParams`), drives the shared status checkbox dropdown (`initStatusMultiSelect`), and exports `escapeHtml()` to prevent XSS.
+- **[`static/index.html`](../static/index.html)** + **[`static/js/feed.js`](../static/js/feed.js)** — Centered student social feed (20 posts/page via `IntersectionObserver` + "Load More"), shared multi-status checkbox & category filters, official-note badge indicators (`✓ Resolution Note` / `Official Note`) on feed cards, uncropped photo previews, Submit/Edit issue modal with client-side image preview, and Post Detail view (`/posts/{id}` via `history.pushState`).
+- **[`static/official.html`](../static/official.html)** + **[`static/js/official.js`](../static/js/official.js)** — Role-guarded Official Triage Dashboard: KPI cards, category/department progress bars, multi-facet filters (including the shared multi-status checkbox dropdown), 25-row inline triage table, and filtered CSV/PDF export triggers.
+- **[`static/auth.html`](../static/auth.html)** — Unified **Sign In** tab (handling both students and officials with role-based redirects to `/` or `/official`) and **Student Register** tab, plus the demo-credentials helper card toggled by `GET /api/config`.
 - **[`static/fallback.css`](../static/fallback.css)** — Self-contained local stylesheet so all pages remain clean and usable if Tailwind CDN is unavailable.
 
 ### G. Automated Tests (`tests/`)
 
 - **[`tests/conftest.py`](../tests/conftest.py)** — Safety-checks that `TEST_DATABASE_URL` points exclusively to `flagged_test`, runs `init_db` once per session, truncates all 5 tables (`RESTART IDENTITY CASCADE`) before every test, and provides `db_session`, `app`, `client` (FastAPI `TestClient`), and factory helpers (`create_test_user`, `create_test_post`, `create_test_attachment`).
-- `test_phase1_foundation.py` → `test_phase4_ui_routes.py` — Integration suites covering DB constraints, concurrent advisory-locked boots, auth/RBAC, full-text search, anonymity, EXIF stripping, zero-disk uploads, multi-threaded vote/comment/duplicate-link races, KPI accuracy, CSV streaming, PDF text verification, and UI routes.
+- `test_phase1_foundation.py` → `test_phase5_seeder.py` — Integration suites covering DB constraints, concurrent advisory-locked boots, auth/RBAC, full-text search, anonymity, EXIF stripping, zero-disk uploads, multi-threaded vote/comment/duplicate-link races, KPI accuracy, CSV streaming, PDF text verification, UI routes, and deterministic seeding invariants.
 
 ---
 
