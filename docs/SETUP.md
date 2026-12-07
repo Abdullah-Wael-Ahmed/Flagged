@@ -2,7 +2,7 @@
 
 > **Related Docs:** [`README.md`](../README.md) · [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) · [`docs/PLAN.md`](./PLAN.md)
 
-This guide walks you through everything needed to run **Flagged** locally from scratch: installing Python dependencies, creating the PostgreSQL user and databases, creating and filling `.env`, initializing and seeding the database, starting the FastAPI server, and running the test suite.
+This guide walks you through everything needed to run **Flagged** locally from scratch: installing Python 3.12 and PostgreSQL 16, installing Python dependencies, creating the PostgreSQL user and databases, creating and filling `.env`, initializing and seeding the database, starting the FastAPI server, running the test suite, and deactivating the virtual environment.
 
 ---
 
@@ -11,6 +11,56 @@ This guide walks you through everything needed to run **Flagged** locally from s
 - **Python 3.12** (tested with `3.12.4`; uses `StrEnum` and Python 3.12 typing)
 - **PostgreSQL 16** (either a local installation with `psql`, or Docker)
 - **Optional:** [`uv`](https://docs.astral.sh/uv/) for faster virtual environment creation and package installation
+
+### Installing Python 3.12
+
+- **Windows (PowerShell):**
+  ```powershell
+  winget install Python.Python.3.12
+  py -3.12 --version
+  ```
+  *(Alternatively, download the installer from [python.org](https://www.python.org/downloads/) and check **"Add python.exe to PATH"** during setup.)*
+
+- **macOS (Homebrew):**
+  ```bash
+  brew install python@3.12
+  python3.12 --version
+  ```
+
+- **Linux (Ubuntu / Debian):**
+  ```bash
+  sudo apt update && sudo apt install -y python3.12 python3.12-venv
+  python3.12 --version
+  ```
+
+*(If you use `uv`, you can also install Python 3.12 on any OS with `uv python install 3.12`.)*
+
+### Installing PostgreSQL 16
+
+- **Windows (PowerShell):**
+  ```powershell
+  winget install PostgreSQL.PostgreSQL.16
+  psql --version
+  ```
+  *(Alternatively, use the [official PostgreSQL Windows installer](https://www.postgresql.org/download/windows/). Remember the `postgres` superuser password you set during installation, and if `psql` is not recognized, add `C:\Program Files\PostgreSQL\16\bin` to your system `PATH` and reopen PowerShell.)*
+
+- **macOS (Homebrew):**
+  ```bash
+  brew install postgresql@16
+  brew services start postgresql@16
+  psql --version
+  ```
+  *(If `psql` is not found on Apple Silicon/Intel Macs, add `$(brew --prefix postgresql@16)/bin` to your shell `PATH`.)*
+
+- **Linux (Ubuntu / Debian):**
+  ```bash
+  sudo apt update && sudo apt install -y postgresql-16
+  sudo systemctl enable --now postgresql
+  psql --version
+  ```
+  *(On Ubuntu 24.04+, `postgresql` installs PostgreSQL 16 by default.)*
+
+- **Alternative (Docker):** If you prefer not to install PostgreSQL locally, install Docker and use the `postgres:16` container in **Step 2 (Option B)** below.
 
 ---
 
@@ -53,6 +103,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 > [!NOTE]
 > `requirements.txt` contains production runtime packages only (`fastapi`, `uvicorn[standard]`, `sqlalchemy>=2.0`, `psycopg[binary]`, `bcrypt`, `PyJWT`, `pydantic[email]`, `python-multipart`, `Pillow`, `reportlab`, `python-dotenv`).
 > `requirements-dev.txt` adds automated testing tools (`pytest`, `httpx`, `pypdf`). Omit `-r requirements-dev.txt` if you only want to run the app.
+> To exit the virtual environment at any time, run `deactivate` (see **Step 8**).
 
 ---
 
@@ -66,9 +117,21 @@ Choose **either** a local PostgreSQL 16 installation or a Docker container.
 
 ### Option A: Local PostgreSQL 16 (`psql`)
 
-1. Open a PostgreSQL superuser session (usually `postgres`, or use pgAdmin's Query Tool):
+1. Open a PostgreSQL superuser session (or use pgAdmin's Query Tool):
+
+   **Linux (Ubuntu / Debian):**
    ```bash
+   sudo -u postgres psql
+   ```
+
+   **Windows (PowerShell):**
+   ```powershell
    psql -U postgres -h 127.0.0.1
+   ```
+
+   **macOS (Homebrew):**
+   ```bash
+   psql postgres
    ```
 2. Create the application role/user and both databases:
    ```sql
@@ -141,9 +204,17 @@ cp .env.example .env
 
 ### B. Generate a Strong `JWT_SECRET`
 
-Run this one-liner (with your `.venv` or Python 3.12) to generate a random 64-character hex signing key:
+Activate `.venv` (if not already active) and run this one-liner to generate a random 64-character hex signing key:
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
@@ -204,9 +275,17 @@ SHOW_DEMO_CREDENTIALS=true
 
 ## 4. Initialize the Database Schema
 
-Apply [`scripts/schema.sql`](../scripts/schema.sql) to your `flagged` database using the advisory-locked initializer:
+Activate `.venv` (if not already active) and apply [`scripts/schema.sql`](../scripts/schema.sql) to your `flagged` database using the advisory-locked initializer:
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python scripts/init_db.py
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 python scripts/init_db.py
 ```
 
@@ -231,14 +310,30 @@ Choose one of two dataset sizes (`SEED = 322` deterministic):
 ### Option A: Fast Local Dev Dataset (`--small`)
 Creates `50` students, `5` officials, `500` posts, `50` Pillow JPEG attachments, `2,500` votes, and `1,000` comments:
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python scripts/seed.py --small --reset
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 python scripts/seed.py --small --reset
 ```
 
 ### Option B: Full Benchmark Dataset (Default)
 Creates `200` students, `5` officials, `10,000` posts, `1,000` Pillow JPEG attachments, `50,000` votes, and `20,000` comments:
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python scripts/seed.py --reset
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 python scripts/seed.py --reset
 ```
 
@@ -260,15 +355,33 @@ python scripts/seed.py --reset
 
 ## 6. Run the Application
 
-Make sure your `.venv` is activated, then start Uvicorn from the repository root (`Flagged/`):
+Activate `.venv` (if not already active) and start Uvicorn from the repository root (`Flagged/`):
 
 ### Development Mode (Auto-Reload)
+
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 ### Single-Worker Server Mode (All Interfaces)
+
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
@@ -288,13 +401,35 @@ Open these URLs in your browser (or check `/health` via `curl` / `Invoke-RestMet
 
 ## 7. Run Automated Tests
 
-Ensure `requirements-dev.txt` is installed and the `flagged_test` database exists (from Step 2), then run:
+Ensure `requirements-dev.txt` is installed and the `flagged_test` database exists (from Step 2), activate `.venv` (if not already active), and run:
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+pytest -v
+```
+
+**macOS / Linux (Bash/Zsh):**
 ```bash
+source .venv/bin/activate
 pytest -v
 ```
 
 - [`tests/conftest.py`](../tests/conftest.py) automatically initializes the schema on `flagged_test` once per session, sets `bcrypt_rounds=4` for fast test execution, and truncates `flagged_test` before each test without touching your `flagged` dev database.
+
+---
+
+## 8. Deactivating the Virtual Environment
+
+When you are finished working on the project:
+
+1. If Uvicorn is still running in your terminal, stop it first by pressing `Ctrl+C`.
+2. Deactivate the virtual environment (works the same in Windows PowerShell, Command Prompt, and macOS/Linux Bash/Zsh):
+   ```powershell
+   deactivate
+   ```
+
+This removes `(.venv)` from your prompt and restores your terminal's original `PATH` and environment variables. To resume later, reactivate with `.\.venv\Scripts\Activate.ps1` (Windows PowerShell) or `source .venv/bin/activate` (macOS/Linux).
 
 ---
 
