@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16
+    container_name: flagged-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flagged_user
+      POSTGRES_PASSWORD: flagged_dev_pass
+      POSTGRES_DB: flagged
+    ports:
+      - "5432:5432"
+    volumes:
+      - flagged_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flagged_user -d flagged"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: flagged-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://flagged_user:flagged_dev_pass@db:5432/flagged
+      JWT_SECRET: ${JWT_SECRET:-dev_docker_secret_change_me_to_64_char_hex_0123456789abcdef}
+      JWT_EXPIRE_MINUTES: "120"
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "20"
+      BCRYPT_ROUNDS: "10"
+      MAX_UPLOAD_MB: "5"
+      APP_PORT: "8000"
+      AUTO_INIT_DB: "true"
+      SHOW_DEMO_CREDENTIALS: "true"
+
+volumes:
+  flagged_pgdata:

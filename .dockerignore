@@ -1,0 +1,16 @@
+.git
+.gitignore
+.gitattributes
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.env
+tests
+docs
+load_tests
+*.md
