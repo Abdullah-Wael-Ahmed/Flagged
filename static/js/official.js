@@ -218,9 +218,17 @@ function buildTriageRowElement(post) {
       </select>
     </td>
     <td>
-      <select class="select select-sm" aria-label="Department for issue ${post.id}" data-field="assigned_department" data-post-id="${post.id}">
-        ${buildOptionsHtml(DEPARTMENTS, post.assigned_department || "", { includeEmptyLabel: "(Unassigned)" })}
-      </select>
+      <div class="stack-xs">
+        <select class="select select-sm" aria-label="Department for issue ${post.id}" data-field="assigned_department" data-post-id="${post.id}">
+          ${buildOptionsHtml(DEPARTMENTS, post.assigned_department || "", { includeEmptyLabel: "(Unassigned)" })}
+        </select>
+        <div class="row-wrap" style="gap: 0.3rem;">
+          <button type="button" class="btn btn-secondary btn-xs" data-suggest-dept="${post.id}">
+            Suggest
+          </button>
+        </div>
+        <div class="hidden stack-xs" data-suggest-result="${post.id}"></div>
+      </div>
     </td>
     <td>
       <div style="display: flex; gap: 0.3rem; align-items: center;">
@@ -417,6 +425,53 @@ async function saveNoteField(postId) {
   );
 }
 
+async function suggestDepartmentForPost(postId, button) {
+  const post = state.rows.find((r) => r.id === postId);
+  const resultSlot = triageTbody.querySelector(`[data-suggest-result="${postId}"]`);
+  if (!post || !resultSlot) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Suggesting...";
+  try {
+    const result = await apiFetch("/api/official/suggest-department", {
+      method: "POST",
+      body: {
+        category: post.category,
+        title: post.title,
+        description: post.description,
+        location: post.location,
+      },
+    });
+    const pct = `${Math.round((Number(result.confidence) || 0) * 100)}%`;
+    const isAssignable = DEPARTMENTS.includes(result.department);
+
+    if (isAssignable) {
+      const alreadyAssigned = post.assigned_department === result.department;
+      const actionHtml = alreadyAssigned
+        ? `<span class="muted-text" style="font-size: 0.72rem;">Matches current</span>`
+        : `<button type="button" class="btn btn-primary btn-xs" data-apply-dept="${postId}" data-dept-value="${escapeHtml(result.department)}">Apply</button>`;
+      resultSlot.innerHTML = `
+        <div class="row-wrap" style="gap: 0.3rem;">
+          <span class="badge badge-dept">${escapeHtml(result.department)} (${pct})</span>
+          ${actionHtml}
+        </div>
+      `;
+    } else {
+      resultSlot.innerHTML = `
+        <span class="badge badge-status-in_progress">${escapeHtml(result.department)} (${pct})</span>
+      `;
+    }
+    resultSlot.classList.remove("hidden");
+  } catch (err) {
+    showToast(err.message || `Failed to suggest department for #${postId}`, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Suggest";
+  }
+}
+
 // Inline table change & click delegation
 triageTbody.addEventListener("change", (event) => {
   const select = event.target.closest("select[data-field]");
@@ -447,6 +502,26 @@ triageTbody.addEventListener("keydown", (event) => {
 });
 
 triageTbody.addEventListener("click", (event) => {
+  const suggestBtn = event.target.closest("[data-suggest-dept]");
+  if (suggestBtn) {
+    suggestDepartmentForPost(Number(suggestBtn.getAttribute("data-suggest-dept")), suggestBtn);
+    return;
+  }
+
+  const applyDeptBtn = event.target.closest("[data-apply-dept]");
+  if (applyDeptBtn) {
+    const postId = Number(applyDeptBtn.getAttribute("data-apply-dept"));
+    const deptValue = applyDeptBtn.getAttribute("data-dept-value");
+    if (Number.isInteger(postId) && deptValue) {
+      patchTriage(
+        postId,
+        { assigned_department: deptValue },
+        { successMessage: `Assigned #${postId} to ${deptValue}` },
+      );
+    }
+    return;
+  }
+
   const dupBtn = event.target.closest("[data-save-dup]");
   if (dupBtn) {
     saveDuplicateField(Number(dupBtn.getAttribute("data-save-dup")));

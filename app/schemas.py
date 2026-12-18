@@ -342,6 +342,24 @@ class PublicConfigResponse(BaseModel):
     max_upload_mb: int
 
 
+class DepartmentSuggestionRequest(BaseModel):
+    """Issue text payload for POST /api/official/suggest-department."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    category: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    location: str = Field(min_length=1)
+
+
+class DepartmentSuggestionResponse(BaseModel):
+    """Non-mutating department prediction and confidence score."""
+
+    department: str
+    confidence: float
+
+
 def _common_post_fields(
     post: Post,
     *,

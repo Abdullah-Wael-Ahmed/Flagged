@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY static ./static
 COPY scripts ./scripts
+COPY model/department_model.joblib ./model/department_model.joblib
 
 EXPOSE 8000
 

@@ -17,7 +17,14 @@ from app.routes._post_helpers import (
     get_post_filter_params,
     load_post_for_detail,
 )
-from app.schemas import OfficialSummaryResponse, PostDetail, TriageRequest
+from app.schemas import (
+    DepartmentSuggestionRequest,
+    DepartmentSuggestionResponse,
+    OfficialSummaryResponse,
+    PostDetail,
+    TriageRequest,
+)
+from app.services.department_service import suggest_department
 from app.services.report_service import (
     PostFilters,
     build_status_report_pdf,
@@ -158,6 +165,20 @@ def triage_post(
 def get_summary(db: Session = Depends(get_db)) -> OfficialSummaryResponse:
     """Return live SQL KPI aggregations, top 10 unresolved issues, and 7-day trend."""
     return get_official_summary(db)
+
+
+@router.post("/suggest-department", response_model=DepartmentSuggestionResponse)
+def suggest_post_department(
+    payload: DepartmentSuggestionRequest,
+) -> DepartmentSuggestionResponse:
+    """Suggest an owning department and confidence score without modifying the database."""
+    prediction = suggest_department(
+        category=payload.category,
+        title=payload.title,
+        description=payload.description,
+        location=payload.location,
+    )
+    return DepartmentSuggestionResponse(**prediction)
 
 
 @router.get("/export.csv")
