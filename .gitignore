@@ -185,3 +185,6 @@ load_tests/test_manifest.json
 load_tests/reports/*.html
 load_tests/reports/*.csv
 load_tests/reports/*.json
+
+# Flagged cached seed photos (downloaded on demand by scripts/seed.py)
+.cache/

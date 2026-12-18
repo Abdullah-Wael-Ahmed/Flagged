@@ -142,12 +142,12 @@ When seeded with [`scripts/seed.py`](scripts/seed.py) and `SHOW_DEMO_CREDENTIALS
 
 | Role | Email | Password | Notes |
 | :--- | :--- | :--- | :--- |
-| **Student** | `student_001@campus.test` *(up to `student_200`, or `050` in `--small`)* | `DemoStudent!2026` | Submit, edit/delete while `open`, upvote, comment |
-| **Official (IT)** | `official_it@campus.test` | `DemoOfficial!2026` | Full triage console, KPIs, CSV/PDF exports |
-| **Official (Facilities)** | `official_facilities@campus.test` | `DemoOfficial!2026` | Department: `Facilities` |
-| **Official (Student Affairs)** | `official_affairs@campus.test` | `DemoOfficial!2026` | Department: `Student Affairs` |
-| **Official (Academic Affairs)** | `official_academics@campus.test` | `DemoOfficial!2026` | Department: `Academic Affairs` |
-| **Official (Campus Services)** | `official_services@campus.test` | `DemoOfficial!2026` | Department: `Campus Services` |
+| **Student** | `amina.saleh@campus.edu` *(28 students total)* | `DemoStudent!2026` | Submit, edit/delete while `open`, upvote, comment |
+| **Official (IT)** | `nadia.mansour@campus.edu` | `DemoOfficial!2026` | Full triage console, KPIs, CSV/PDF exports |
+| **Official (Facilities)** | `tariq.haddad@campus.edu` | `DemoOfficial!2026` | Department: `Facilities` |
+| **Official (Student Affairs)** | `layla.darwish@campus.edu` | `DemoOfficial!2026` | Department: `Student Affairs` |
+| **Official (Academic Affairs)** | `karim.nasser@campus.edu` | `DemoOfficial!2026` | Department: `Academic Affairs` |
+| **Official (Campus Services)** | `omar.khalil@campus.edu` | `DemoOfficial!2026` | Department: `Campus Services` |
 
 ---
 
