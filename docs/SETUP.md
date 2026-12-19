@@ -301,29 +301,9 @@ What this does:
 
 ---
 
-## 5. Seed Synthetic Data & Demo Accounts (Recommended)
+## 5. Seed Campus Data & Demo Accounts (Recommended)
 
-Public registration on `/auth` only creates `student` accounts (`role = 'student'`). Seeding populates realistic campus issues, upvotes, comments, synthetic Pillow evidence images, and the **5 University Official accounts**.
-
-Choose one of two dataset sizes (`SEED = 322` deterministic):
-
-### Option A: Fast Local Dev Dataset (`--small`)
-Creates `50` students, `5` officials, `500` posts, `50` Pillow JPEG attachments, `2,500` votes, and `1,000` comments:
-
-**Windows (PowerShell):**
-```powershell
-.\.venv\Scripts\Activate.ps1
-python scripts/seed.py --small --reset
-```
-
-**macOS / Linux (Bash/Zsh):**
-```bash
-source .venv/bin/activate
-python scripts/seed.py --small --reset
-```
-
-### Option B: Full Benchmark Dataset (Default)
-Creates `200` students, `5` officials, `10,000` posts, `1,000` Pillow JPEG attachments, `50,000` votes, and `20,000` comments:
+Public registration on `/auth` only creates `student` accounts (`role = 'student'`). Seeding loads `28` believable students, `5` **University Official accounts**, `50` curated campus issues, `675` upvotes, `73` comments, and `50` real photos downloaded from Wikimedia Commons (cached locally in `.cache/seed_photos/`; any failed URL is skipped and its post is still inserted without a photo).
 
 **Windows (PowerShell):**
 ```powershell
@@ -339,17 +319,18 @@ python scripts/seed.py --reset
 
 > [!NOTE]
 > - Omit `--reset` only on an empty database; if data already exists, `seed.py` refuses to overwrite it unless `--reset` is passed (which runs `TRUNCATE TABLE ... RESTART IDENTITY CASCADE`).
-> - Both modes export `load_tests/test_manifest.json` (gitignored) with valid synthetic emails, passwords, hot post IDs, and attachment IDs.
+> - First run downloads photos into `.cache/seed_photos/` (gitignored). Re-seeding reuses the cache without hitting the network again.
+> - Exports `load_tests/test_manifest.json` (gitignored) with valid demo emails, passwords, hot post IDs, and attachment IDs.
 
 ### Seeded Login Credentials
 
-- **Students:** `student_001@campus.test` … `student_050@campus.test` (or `student_200@campus.test` in full mode) — Password: **`DemoStudent!2026`**
+- **Students:** `amina.saleh@campus.edu` … `tarek.ayoub@campus.edu` (`28` seeded accounts) — Password: **`DemoStudent!2026`**
 - **University Officials** (Password: **`DemoOfficial!2026`**):
-  - `official_it@campus.test` (`IT`)
-  - `official_facilities@campus.test` (`Facilities`)
-  - `official_affairs@campus.test` (`Student Affairs`)
-  - `official_academics@campus.test` (`Academic Affairs`)
-  - `official_services@campus.test` (`Campus Services`)
+  - `nadia.mansour@campus.edu` (`IT`)
+  - `tariq.haddad@campus.edu` (`Facilities`)
+  - `layla.darwish@campus.edu` (`Student Affairs`)
+  - `karim.nasser@campus.edu` (`Academic Affairs`)
+  - `omar.khalil@campus.edu` (`Campus Services`)
 
 ---
 

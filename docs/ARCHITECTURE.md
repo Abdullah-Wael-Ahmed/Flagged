@@ -29,7 +29,7 @@ Compared to a classic Express MVC app, there are only **four structural differen
 | `config/env.js` | [`app/config.py`](../app/config.py) | Loads `.env` and validates all runtime env vars into a frozen `Settings` dataclass at boot |
 | `config/db.js` | [`app/database.py`](../app/database.py) | SQLAlchemy connection pool + per-request `get_db()` dependency |
 | `migrations/` / SQL DDL | [`scripts/schema.sql`](../scripts/schema.sql), [`scripts/init_db.py`](../scripts/init_db.py) | Idempotent PostgreSQL 16 DDL + advisory-locked schema initializer |
-| `seeds/` | [`scripts/seed.py`](../scripts/seed.py) | Deterministic synthetic data seeder (`SEED = 322`) + `test_manifest.json` export |
+| `seeds/` | [`scripts/seed.py`](../scripts/seed.py) | Realistic campus data seeder (`28` students, `5` officials, `50` curated posts + cached photos) + `test_manifest.json` export |
 | `models/*.js` | [`app/models.py`](../app/models.py) | SQLAlchemy ORM models and allowed enums mirroring `schema.sql` |
 | `validators/` + DTOs | [`app/schemas.py`](../app/schemas.py) | Pydantic v2 input validation, response serialization, and anonymity masking |
 | `middleware/auth.js` | [`app/auth.py`](../app/auth.py) | `bcrypt` hashing, HS256 JWT sign/verify, and auth/RBAC `Depends(...)` guards |
@@ -99,7 +99,7 @@ Flagged/
 ├── scripts/
 │   ├── schema.sql                  # Single source of truth PostgreSQL 16 DDL + indexes
 │   ├── init_db.py                  # Advisory-locked idempotent schema runner
-│   └── seed.py                     # Deterministic synthetic data seeder (SEED = 322)
+│   └── seed.py                     # Realistic campus seeder (50 curated posts + cached photos)
 ├── static/
 │   ├── index.html                  # Student feed + post detail + submit/edit modal
 │   ├── official.html               # University official triage dashboard
@@ -132,7 +132,7 @@ Flagged/
 - **[`app/database.py`](../app/database.py)** — Creates the pooled SQLAlchemy engine (`pool_pre_ping=True`, `connect_args={"options": "-c timezone=UTC"}` to standardize DB sessions to UTC), non-autocommitting `SessionLocal` factory, ORM `Base`, and `get_db()` request dependency.
 - **[`scripts/schema.sql`](../scripts/schema.sql)** — Idempotent (`IF NOT EXISTS`) PostgreSQL 16 DDL defining 5 tables (`users`, `posts`, `attachments`, `votes`, `comments`), `CHECK` / `UNIQUE` / `ON DELETE CASCADE` constraints, the generated full-text column `posts.search_tsv`, and 6 indexes (including `GIN` on `search_tsv`).
 - **[`scripts/init_db.py`](../scripts/init_db.py)** — Runs `schema.sql` inside `pg_advisory_xact_lock(322001)` so multiple replicas booting simultaneously serialize cleanly without DDL race errors. Usable both from CLI (`python scripts/init_db.py`) and from `app/main.py`.
-- **[`scripts/seed.py`](../scripts/seed.py)** — Deterministic synthetic data seeder (`SEED = 322`) supporting full mode (`200` students, `5` officials, `10,000` posts, `1,000` programmatic `1000x700` Pillow JPEG cards, `50,000` votes, `20,000` comments) and `--small` mode (`50` students, `5` officials, `500` posts, `50` attachments, `2,500` votes, `1,000` comments), plus `--reset` and `--manifest-path`. Bulk-loads rows via `psycopg` `COPY` (binary `COPY` for `attachments`), syncs `vote_count`/`comment_count` in SQL, runs `VACUUM ANALYZE`, and writes `load_tests/test_manifest.json` (gitignored).
+- **[`scripts/seed.py`](../scripts/seed.py)** — Realistic campus data seeder (`SEED = 322`) loading `28` believable students, `5` officials, `50` curated campus-issue posts (phrased to match `department_model.joblib`'s training style), `675` deterministic votes, `73` comments, and `50` Wikimedia Commons photos (downloaded concurrently, resized/EXIF-stripped via `process_image_bytes()`, cached in gitignored `.cache/seed_photos/`, and skipped gracefully if a URL fails so the post is still inserted). Supports `--reset`, `--manifest-path`, and `--cache-dir`. Bulk-loads rows via `psycopg` `COPY` (binary `COPY` for `attachments`), syncs `vote_count`/`comment_count` in SQL, runs `VACUUM ANALYZE`, and writes `load_tests/test_manifest.json` (gitignored).
 
 ### B. Database Models vs. API Schemas
 

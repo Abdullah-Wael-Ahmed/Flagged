@@ -72,7 +72,7 @@ Designed for students to report and upvote campus problems with photo evidence, 
   - `GET /health` database readiness probe (`SELECT 1` -> `200` / `503`).
   - `ServedByHeaderMiddleware` stamps `X-Served-By: <hostname>` on every response and displays the serving host in the UI footer.
 - **Zero-Build Frontend + Offline Fallback**: Pure HTML5 + Tailwind CDN + Vanilla ES Modules backed by [`static/fallback.css`](static/fallback.css) so all views stay clean and usable even without CDN access.
-- **Deterministic Synthetic Seeder (`SEED = 322`)**: [`scripts/seed.py`](scripts/seed.py) bulk-loads reproducible data via `psycopg` `COPY` in `--small` (500 posts) or full benchmark mode (10,000 posts, 50,000 votes, 20,000 comments, 1,000 programmatic Pillow photos) and exports `load_tests/test_manifest.json`.
+- **Realistic Campus Seeder (`SEED = 322`)**: [`scripts/seed.py`](scripts/seed.py) bulk-loads `28` believable students, `5` officials, `50` curated campus-issue posts, `675` votes, `73` comments, and `50` Wikimedia Commons photos (cached in `.cache/seed_photos/`, skipping any URL that fails to download) via `psycopg` `COPY`, and exports `load_tests/test_manifest.json`.
 
 ---
 
@@ -120,9 +120,9 @@ uv pip install -r requirements.txt -r requirements-dev.txt
 #    (macOS/Linux: cp .env.example .env)
 Copy-Item .env.example .env
 
-# 3. Initialize schema & optionally seed compact sample data (after creating PostgreSQL user & DBs)
+# 3. Initialize schema & optionally seed sample data (after creating PostgreSQL user & DBs)
 python scripts/init_db.py
-python scripts/seed.py --small --reset
+python scripts/seed.py --reset
 
 # 4. Run the application
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
@@ -240,7 +240,7 @@ Flagged/
 ├── scripts/
 │   ├── schema.sql               # PostgreSQL 16 DDL + GIN & composite indexes
 │   ├── init_db.py               # Advisory-locked schema initializer
-│   └── seed.py                  # Deterministic synthetic data seeder (SEED = 322)
+│   └── seed.py                  # Realistic campus seeder (50 curated posts + cached photos)
 ├── tests/                       # Pytest integration & concurrency suites (targets flagged_test)
 ├── docs/
 │   ├── SETUP.md                 # Complete setup guide (.env, DB/user creation, running & testing)

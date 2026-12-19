@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flagged-config
+data:
+  JWT_EXPIRE_MINUTES: "120"
+  DB_POOL_SIZE: "5"        # 4 replicas * (5 + 10) = 60 < Postgres max_connections (100)
+  DB_MAX_OVERFLOW: "10"
+  BCRYPT_ROUNDS: "10"
+  MAX_UPLOAD_MB: "5"
+  APP_PORT: "8000"
+  AUTO_INIT_DB: "true"     # Safe across replicas via pg_advisory_xact_lock(322001)
+  SHOW_DEMO_CREDENTIALS: "true"
