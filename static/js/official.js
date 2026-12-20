@@ -436,14 +436,39 @@ async function loadTriageRows() {
   }
 }
 
+function renderMlIdleCard(post) {
+  const slot = document.getElementById("drawer-ml-slot");
+  if (!slot) {
+    return;
+  }
+  slot.innerHTML = `
+    <div class="row-between">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700;">
+        ${ICONS.sparkle} ML Department Suggestion
+      </span>
+      <button type="button" class="btn btn-ink btn-xs" id="d-run-ml">Suggest Department</button>
+    </div>
+    <div class="muted-text" style="font-size: 0.78rem;">
+      Click to classify this issue's category, title, description, and location on demand.
+    </div>
+  `;
+  const runBtn = document.getElementById("d-run-ml");
+  if (runBtn) {
+    runBtn.addEventListener("click", () => loadMlSuggestionIntoDrawer(post));
+  }
+}
+
 async function loadMlSuggestionIntoDrawer(post) {
   const slot = document.getElementById("drawer-ml-slot");
   if (!slot) {
     return;
   }
   slot.innerHTML = `
-    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700;">
-      ${ICONS.sparkle} ML Department Suggestion
+    <div class="row-between">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700;">
+        ${ICONS.sparkle} ML Department Suggestion
+      </span>
+      <button type="button" class="btn btn-ink btn-xs" disabled>Suggesting...</button>
     </div>
     <div class="muted-text" style="font-size: 0.78rem;">Analyzing issue text &amp; location...</div>
   `;
@@ -497,11 +522,18 @@ async function loadMlSuggestionIntoDrawer(post) {
       return;
     }
     slot.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700;">
-        ${ICONS.sparkle} ML Department Suggestion
+      <div class="row-between">
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700;">
+          ${ICONS.sparkle} ML Department Suggestion
+        </span>
+        <button type="button" class="btn btn-outline btn-xs" id="d-run-ml">Retry</button>
       </div>
       <div class="muted-text" style="font-size: 0.78rem;">${escapeHtml(err.message || "Unable to fetch department suggestion.")}</div>
     `;
+    const retryBtn = document.getElementById("d-run-ml");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", () => loadMlSuggestionIntoDrawer(post));
+    }
   }
 }
 
@@ -598,7 +630,7 @@ function renderDrawerForm(post) {
     deleteModal.classList.remove("hidden");
   });
 
-  loadMlSuggestionIntoDrawer(post);
+  renderMlIdleCard(post);
 }
 
 async function openDrawer(postId) {
