@@ -12,6 +12,7 @@ COPY app ./app
 COPY static ./static
 COPY scripts ./scripts
 COPY model/department_model.joblib ./model/department_model.joblib
+COPY ["docs/flagged_issues (1).csv", "./docs/flagged_issues (1).csv"]
 
 EXPOSE 8000
 

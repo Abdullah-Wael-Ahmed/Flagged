@@ -11,6 +11,7 @@ __pycache__
 .ruff_cache
 .env
 tests
-docs
+docs/*
+!docs/flagged_issues (1).csv
 load_tests
 *.md

@@ -188,3 +188,7 @@ load_tests/reports/*.json
 
 # Flagged cached seed photos (downloaded on demand by scripts/seed.py)
 .cache/
+
+# Presentation generator helper workspace (ppt-master)
+.ppt-master-src/
+projects/
