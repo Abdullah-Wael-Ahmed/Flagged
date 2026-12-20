@@ -366,7 +366,7 @@ def _common_post_fields(
     current_user: User | None,
     has_voted: bool,
 ) -> dict[str, Any]:
-    attachment_url = f"/api/attachments/{post.attachment.id}" if post.attachment is not None else None
+    attachment_url = f"/api/attachments/{post.attachment_id}" if post.attachment_id is not None else None
     is_owner = current_user is not None and post.author_id == current_user.id
 
     return {

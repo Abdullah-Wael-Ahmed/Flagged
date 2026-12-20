@@ -12,10 +12,23 @@ CREATE TABLE IF NOT EXISTS users (
     created_at     TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- 2. Campus issues & feedback posts
+-- 2. Compressed photo attachments stored in PostgreSQL (reusable across posts)
+CREATE TABLE IF NOT EXISTS attachments (
+    id          SERIAL PRIMARY KEY,
+    filename    VARCHAR(160) NOT NULL,
+    mime_type   VARCHAR(50) NOT NULL,
+    size_bytes  INT NOT NULL,
+    width       INT NOT NULL,
+    height      INT NOT NULL,
+    data        BYTEA NOT NULL,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 3. Campus issues & feedback posts
 CREATE TABLE IF NOT EXISTS posts (
     id                  SERIAL PRIMARY KEY,
     author_id           INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    attachment_id       INT NULL REFERENCES attachments(id) ON DELETE SET NULL,
     is_anonymous        BOOLEAN NOT NULL DEFAULT FALSE,
     title               VARCHAR(160) NOT NULL,
     description         TEXT NOT NULL,
@@ -37,19 +50,6 @@ CREATE TABLE IF NOT EXISTS posts (
     search_tsv          TSVECTOR GENERATED ALWAYS AS (
         to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, '') || ' ' || coalesce(location, ''))
     ) STORED
-);
-
--- 3. Compressed photo attachments stored in PostgreSQL
-CREATE TABLE IF NOT EXISTS attachments (
-    id          SERIAL PRIMARY KEY,
-    post_id     INT UNIQUE NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    filename    VARCHAR(160) NOT NULL,
-    mime_type   VARCHAR(50) NOT NULL,
-    size_bytes  INT NOT NULL,
-    width       INT NOT NULL,
-    height      INT NOT NULL,
-    data        BYTEA NOT NULL,
-    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 -- 4. Atomic 1-upvote-per-student table

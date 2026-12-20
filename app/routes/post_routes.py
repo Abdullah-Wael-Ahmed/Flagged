@@ -268,10 +268,7 @@ def list_posts(
 
     posts_stmt = (
         _apply_post_sort(filters.apply_to(select(Post)), sort)
-        .options(
-            joinedload(Post.author),
-            joinedload(Post.attachment).load_only(Attachment.id),
-        )
+        .options(joinedload(Post.author))
         .limit(limit)
         .offset(offset)
     )
@@ -330,8 +327,23 @@ def create_post(
         else None
     )
 
+    attachment_id: int | None = None
+    if processed is not None:
+        attachment = Attachment(
+            filename=processed.filename,
+            mime_type=processed.mime_type,
+            size_bytes=processed.size_bytes,
+            width=processed.width,
+            height=processed.height,
+            data=processed.data,
+        )
+        db.add(attachment)
+        db.flush()
+        attachment_id = attachment.id
+
     post = Post(
         author_id=current_user.id,
+        attachment_id=attachment_id,
         is_anonymous=parsed.post.is_anonymous,
         title=parsed.post.title,
         description=parsed.post.description,
@@ -339,19 +351,6 @@ def create_post(
         location=parsed.post.location,
     )
     db.add(post)
-    if processed is not None:
-        db.flush()
-        db.add(
-            Attachment(
-                post_id=post.id,
-                filename=processed.filename,
-                mime_type=processed.mime_type,
-                size_bytes=processed.size_bytes,
-                width=processed.width,
-                height=processed.height,
-                data=processed.data,
-            )
-        )
 
     db.commit()
     loaded = load_post_for_detail(db, post.id)
@@ -420,7 +419,7 @@ def delete_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
-    """Hard-delete a post and cascade its attachment, votes, and comments."""
+    """Hard-delete a post and cascade its votes and comments (attachments remain stored)."""
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
